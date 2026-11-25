@@ -12,11 +12,19 @@
             "destination": "/api/og?id=:id"
         },
         {
+            "source": "/SignatureCollection",
+            "destination": "/SignatureCollection/index.html"
+        },
+        {
+            "source": "/SignatureCollection/",
+            "destination": "/SignatureCollection/index.html"
+        },
+        {
             "source": "/api/:path*",
             "destination": "/api/:path*"
         },
         {
-            "source": "/((?!api/).*)",
+            "source": "/((?!api/|SignatureCollection).*)",
             "destination": "/"
         }
     ]
