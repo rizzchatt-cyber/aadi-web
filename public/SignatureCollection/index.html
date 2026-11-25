@@ -526,6 +526,74 @@
       height: 21px;
     }
 
+    /* Loading overlay with blurred glass backdrop */
+    .page-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: rgba(18, 13, 24, 0.42);
+      backdrop-filter: blur(28px) saturate(135%);
+      -webkit-backdrop-filter: blur(28px) saturate(135%);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .page-loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loader-logo {
+      height: 64px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.3));
+    }
+
+    .loader-title {
+      font-family: 'Parisienne', 'Brush Script MT', cursive;
+      font-size: clamp(32px, 8vw, 44px);
+      color: #FFFFFF;
+      line-height: 1.1;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .loader-spinner {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #FFFFFF;
+      animation: loader-spin 0.85s linear infinite;
+    }
+
+    .loader-status {
+      font-family: 'Poppins', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    @keyframes loader-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
     /* Reduced motion */
     @media (prefers-reduced-motion: reduce) {
       .fruit-inner {
@@ -545,7 +613,16 @@
   </style>
 </head>
 <body class="is-pre-reveal">
-  <main class="stage" id="stage" aria-label="Blendy smoothie flavours"></main>
+  <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading Signature Collection">
+    <div class="loader-brand">
+      <img src="logo.png" alt="Aaditya's Aura" class="loader-logo" />
+      <div class="loader-title">Aaditya's Aura</div>
+    </div>
+    <div class="loader-spinner" aria-hidden="true"></div>
+    <div class="loader-status" id="loaderStatus">Loading 0%</div>
+  </div>
+
+  <main class="stage" id="stage" aria-label="Signature fragrance collection"></main>
 
   <div class="ui-layer" id="uiLayer">
     <header class="nav-header">
@@ -1661,14 +1738,64 @@
         updateUnderline(true);
       });
 
-      layout(true);
-      setTimeout(finishOpeningReveal, 3000);
-
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(runOpeningSequence);
-      } else {
-        runOpeningSequence();
+      function collectImageUrls() {
+        const urls = new Set(['logo.png']);
+        FLAVOURS.forEach((flavour) => {
+          if (flavour.sheet) urls.add(flavour.sheet);
+          if (flavour.bottle && flavour.bottle.src) urls.add(flavour.bottle.src);
+          flavour.fruit.forEach((piece) => {
+            if (piece.src) urls.add(piece.src);
+          });
+        });
+        return Array.from(urls);
       }
+
+      function preloadAllImages(maxWaitMs = 12000) {
+        const urls = collectImageUrls();
+        const total = urls.length;
+        const statusEl = document.getElementById('loaderStatus');
+        let loaded = 0;
+
+        const updateProgress = () => {
+          loaded++;
+          if (statusEl) {
+            const pct = Math.min(100, Math.round((loaded / total) * 100));
+            statusEl.textContent = `Loading ${pct}%`;
+          }
+        };
+
+        const promises = urls.map((url) => new Promise((resolve) => {
+          const img = new Image();
+          const done = () => {
+            updateProgress();
+            resolve();
+          };
+          img.onload = () => {
+            if (img.decode) {
+              img.decode().catch(() => {}).finally(done);
+            } else {
+              done();
+            }
+          };
+          img.onerror = done;
+          img.src = url;
+        }));
+
+        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, maxWaitMs));
+        return Promise.race([Promise.all(promises), timeoutPromise]);
+      }
+
+      layout(true);
+
+      const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+      Promise.all([preloadAllImages(), fontsReady]).then(() => {
+        const loader = document.getElementById('pageLoader');
+        if (loader) {
+          loader.classList.add('is-hidden');
+        }
+        setTimeout(finishOpeningReveal, 3000);
+        runOpeningSequence();
+      });
     })();
   </script>
 </body>
