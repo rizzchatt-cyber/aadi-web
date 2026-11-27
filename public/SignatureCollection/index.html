@@ -326,7 +326,7 @@
       background-color: #FFFFFF;
       box-shadow: 0 1px 6px rgba(90, 70, 40, 0.18);
       pointer-events: none;
-      transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), width 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, width;
     }
 
@@ -556,10 +556,22 @@
     }
 
     .loader-logo {
-      height: 64px;
+      height: 76px;
       width: auto;
       object-fit: contain;
-      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.3));
+      animation: logo-beat 2.2s ease-in-out infinite;
+      will-change: transform, filter;
+    }
+
+    @keyframes logo-beat {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 4px 16px rgba(255, 220, 140, 0.28));
+      }
+      50% {
+        transform: scale(1.07);
+        filter: drop-shadow(0 6px 26px rgba(255, 230, 165, 0.6));
+      }
     }
 
     .loader-title {
@@ -570,28 +582,39 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
     }
 
-    .loader-spinner {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 2.5px solid rgba(255, 255, 255, 0.22);
-      border-top-color: #FFFFFF;
-      animation: loader-spin 0.85s linear infinite;
+    .loader-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .loader-bar-track {
+      width: min(210px, 58vw);
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loader-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.75), #FFFFFF, rgba(255, 232, 175, 0.95));
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.65);
+      transition: width 0.22s ease-out;
     }
 
     .loader-status {
       font-family: 'Poppins', system-ui, sans-serif;
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.88);
-    }
-
-    @keyframes loader-spin {
-      to {
-        transform: rotate(360deg);
-      }
+      color: rgba(255, 255, 255, 0.85);
     }
 
     /* Reduced motion */
@@ -618,8 +641,12 @@
       <img src="logo.png" alt="Aaditya's Aura" class="loader-logo" />
       <div class="loader-title">Aaditya's Aura</div>
     </div>
-    <div class="loader-spinner" aria-hidden="true"></div>
-    <div class="loader-status" id="loaderStatus">Loading 0%</div>
+    <div class="loader-progress-wrap">
+      <div class="loader-bar-track" aria-hidden="true">
+        <div class="loader-bar-fill" id="loaderBarFill"></div>
+      </div>
+      <div class="loader-status" id="loaderStatus">Loading 0%</div>
+    </div>
   </div>
 
   <main class="stage" id="stage" aria-label="Signature fragrance collection"></main>
@@ -1537,9 +1564,38 @@
         updateUnderline(instant);
       }
 
+      let transitionRafId = null;
+
+      function settleSlides(activeIdx) {
+        slideRecords.forEach((rec, i) => {
+          rec.section.style.clipPath = '';
+          Object.values(rec.layers).forEach((layerEl) => {
+            layerEl.style.transform = '';
+          });
+          if (i === activeIdx) {
+            rec.section.classList.add('is-active');
+            rec.section.style.display = 'block';
+            rec.section.style.zIndex = '2';
+            rec.section.setAttribute('aria-hidden', 'false');
+          } else {
+            rec.section.classList.remove('is-active');
+            rec.section.style.display = 'none';
+            rec.section.style.zIndex = '0';
+            rec.section.setAttribute('aria-hidden', 'true');
+          }
+        });
+      }
+
       function goTo(targetIndex, dir) {
-        if (isTransitioning || targetIndex === currentIndex) return;
+        if (targetIndex === currentIndex) return;
         if (!openingFinished) finishOpeningReveal();
+
+        if (isTransitioning && transitionRafId !== null) {
+          cancelAnimationFrame(transitionRafId);
+          transitionRafId = null;
+          settleSlides(currentIndex);
+          isTransitioning = false;
+        }
 
         const fromIndex = currentIndex;
         const slideA = slideRecords[fromIndex];
@@ -1549,23 +1605,7 @@
         document.body.style.backgroundColor = FLAVOURS[targetIndex].bg;
 
         if (prefersReducedMotion.matches) {
-          slideRecords.forEach((rec, i) => {
-            rec.section.style.clipPath = '';
-            Object.values(rec.layers).forEach((l) => {
-              l.style.transform = '';
-            });
-            if (i === targetIndex) {
-              rec.section.classList.add('is-active');
-              rec.section.style.display = 'block';
-              rec.section.style.zIndex = '2';
-              rec.section.setAttribute('aria-hidden', 'false');
-            } else {
-              rec.section.classList.remove('is-active');
-              rec.section.style.display = 'none';
-              rec.section.style.zIndex = '0';
-              rec.section.setAttribute('aria-hidden', 'true');
-            }
-          });
+          settleSlides(targetIndex);
           return;
         }
 
@@ -1586,7 +1626,7 @@
         slideA.section.style.zIndex = '2';
 
         const startTime = performance.now();
-        const durationA = 970;
+        const durationA = 540;
 
         function tick(now) {
           const elapsed = now - startTime;
@@ -1607,7 +1647,7 @@
             layerEl.style.transform = `translate3d(${driftX}px, 0, 0)`;
           });
 
-          const rawB = (t - 0.5) / 0.42;
+          const rawB = t / 0.85;
           const k = easeOutQuad(rawB);
           Object.keys(LAYER_FACTORS).forEach((key) => {
             const offset = dir * (1 - k) * LAYER_FACTORS[key] * frameWidth;
@@ -1615,30 +1655,15 @@
           });
 
           if (t < 1 || k < 1) {
-            requestAnimationFrame(tick);
+            transitionRafId = requestAnimationFrame(tick);
           } else {
-            slideRecords.forEach((rec, i) => {
-              rec.section.style.clipPath = '';
-              Object.values(rec.layers).forEach((layerEl) => {
-                layerEl.style.transform = '';
-              });
-              if (i === targetIndex) {
-                rec.section.classList.add('is-active');
-                rec.section.style.display = 'block';
-                rec.section.style.zIndex = '2';
-                rec.section.setAttribute('aria-hidden', 'false');
-              } else {
-                rec.section.classList.remove('is-active');
-                rec.section.style.display = 'none';
-                rec.section.style.zIndex = '0';
-                rec.section.setAttribute('aria-hidden', 'true');
-              }
-            });
+            transitionRafId = null;
+            settleSlides(targetIndex);
             isTransitioning = false;
           }
         }
 
-        requestAnimationFrame(tick);
+        transitionRafId = requestAnimationFrame(tick);
       }
 
       function recordInteraction() {
@@ -1659,7 +1684,7 @@
         btn.addEventListener('click', () => {
           recordInteraction();
           const targetIdx = Number(btn.dataset.index);
-          if (targetIdx === currentIndex || isTransitioning) return;
+          if (targetIdx === currentIndex) return;
           const dir = targetIdx > currentIndex ? 1 : -1;
           goTo(targetIdx, dir);
         });
@@ -1720,6 +1745,21 @@
         pointerActive = false;
       });
 
+      let lastWheelTime = -Infinity;
+      window.addEventListener('wheel', (e) => {
+        const now = performance.now();
+        if (now - lastWheelTime < 380) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 18) return;
+        lastWheelTime = now;
+        recordInteraction();
+        if (delta > 0) {
+          stepForward();
+        } else {
+          stepBackward();
+        }
+      }, { passive: true });
+
       setInterval(() => {
         if (document.visibilityState !== 'visible') return;
         if (isTransitioning) return;
@@ -1754,12 +1794,16 @@
         const urls = collectImageUrls();
         const total = urls.length;
         const statusEl = document.getElementById('loaderStatus');
+        const barFillEl = document.getElementById('loaderBarFill');
         let loaded = 0;
 
         const updateProgress = () => {
           loaded++;
+          const pct = Math.min(100, Math.round((loaded / total) * 100));
+          if (barFillEl) {
+            barFillEl.style.width = `${pct}%`;
+          }
           if (statusEl) {
-            const pct = Math.min(100, Math.round((loaded / total) * 100));
             statusEl.textContent = `Loading ${pct}%`;
           }
         };
