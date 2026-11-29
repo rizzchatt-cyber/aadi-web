@@ -1,24 +1,24 @@
-import { useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AnnouncementBar from './components/AnnouncementBar';
-import SocialBubbles from './components/SocialBubbles';
-import WhatsAppBottomPopup from './components/WhatsAppBottomPopup';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import CartDrawer from './components/CartDrawer';
 
-// Pages
-import Home from './pages/Home';
-import Collections from './pages/Collections';
-import About from './pages/About';
-import Gallery from './pages/Gallery';
-import Contact from './pages/Contact';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import UserDashboard from './pages/UserDashboard';
-import ProductDetail from './pages/ProductDetail';
+const Home = lazy(() => import('./pages/Home'));
+const Collections = lazy(() => import('./pages/Collections'));
+const About = lazy(() => import('./pages/About'));
+const Gallery = lazy(() => import('./pages/Gallery'));
+const Contact = lazy(() => import('./pages/Contact'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const UserDashboard = lazy(() => import('./pages/UserDashboard'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const SocialBubbles = lazy(() => import('./components/SocialBubbles'));
+const WhatsAppBottomPopup = lazy(() => import('./components/WhatsAppBottomPopup'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -28,48 +28,31 @@ function ScrollToTop() {
   return null;
 }
 
-function AnimatedRoutes() {
-  const location = useLocation();
+function PageFallback() {
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location}>
-        <Route path="/" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <Home />
-          </motion.div>
-        } />
-        <Route path="/collections" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <Collections />
-          </motion.div>
-        } />
-        <Route path="/about" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <About />
-          </motion.div>
-        } />
-        <Route path="/gallery" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <Gallery />
-          </motion.div>
-        } />
-        <Route path="/contact" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <Contact />
-          </motion.div>
-        } />
-        <Route path="/product/:id" element={
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            <ProductDetail />
-          </motion.div>
-        } />
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="w-8 h-8 border-2 border-[#0a0a0a] border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/collections" element={<Collections />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/gallery" element={<Gallery />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/login" element={<AdminLogin />} />
         <Route path="/signup" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/dashboard" element={<UserDashboard />} />
       </Routes>
-    </AnimatePresence>
+    </Suspense>
   );
 }
 
@@ -77,10 +60,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <Router>
-          <ScrollToTop />
-          <AppContent />
-        </Router>
+        <CartProvider>
+          <Router>
+            <ScrollToTop />
+            <AppContent />
+            <CartDrawer />
+          </Router>
+        </CartProvider>
       </AuthProvider>
     </ErrorBoundary>
   );
@@ -92,22 +78,28 @@ function AppContent() {
   const isAdmin = location.pathname.startsWith('/admin');
 
   return (
-    <div className="relative min-h-[100dvh] bg-luxury-white">
+    <div className="relative min-h-[100dvh] bg-white">
       <div className="flex flex-col min-h-[100dvh]">
         <AnnouncementBar />
         <Navbar />
 
         <main className="flex-grow">
-          <AnimatedRoutes />
+          <AppRoutes />
         </main>
 
-        {isHome && <Footer />}
-        {isHome && <SocialBubbles />}
+        {!isAdmin && <Footer />}
+        {isHome && (
+          <Suspense fallback={null}>
+            <SocialBubbles />
+          </Suspense>
+        )}
 
-        {/* Mobile-Only WhatsApp Bottom Popup Bar */}
-        {!isAdmin && !location.pathname.startsWith('/product/') && <WhatsAppBottomPopup />}
+        {!isAdmin && !location.pathname.startsWith('/product/') && (
+          <Suspense fallback={null}>
+            <WhatsAppBottomPopup />
+          </Suspense>
+        )}
       </div>
     </div>
   );
 }
-

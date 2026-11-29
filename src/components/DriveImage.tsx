@@ -13,16 +13,19 @@ interface DriveImageProps {
 export default function DriveImage({ src, alt, className = '', onError, priority = false }: DriveImageProps) {
   const fallbacks = getImageFallbacks(src);
   const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState(priority);
+  const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  // Reset states when source changes to allow fresh loading
+  const primaryUrl = fallbacks[0] || '';
+  const lqipUrl = primaryUrl.includes('lh3.googleusercontent.com/d/')
+    ? primaryUrl.replace(/=w\d+$/, '=w120')
+    : null;
+
   useEffect(() => {
     setIndex(0);
-    setLoaded(priority);
+    setLoaded(false);
   }, [src, priority]);
 
-  // Check if image was cached or loaded synchronously
   useEffect(() => {
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
       setLoaded(true);
@@ -31,12 +34,18 @@ export default function DriveImage({ src, alt, className = '', onError, priority
 
   return (
     <span className="relative flex items-center justify-center w-full h-full overflow-hidden">
-      {/* Shimmer skeleton */}
-      {!loaded && (
-        <span
-          className="absolute inset-0 animate-shimmer"
+      {/* Low-quality blurred preview while full-res loads */}
+      {!loaded && lqipUrl && (
+        <img
+          src={lqipUrl}
+          alt=""
           aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 w-full h-full object-cover blur-md scale-105 ${className}`}
         />
+      )}
+      {!loaded && !lqipUrl && (
+        <span className="absolute inset-0 bg-[#f5f5f5]" aria-hidden="true" />
       )}
       <LazyImage
         ref={imgRef}
@@ -46,9 +55,9 @@ export default function DriveImage({ src, alt, className = '', onError, priority
         className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         onError={() => {
           if (index < fallbacks.length - 1) {
-            setIndex(i => i + 1);
+            setIndex((i) => i + 1);
           } else {
-            setLoaded(true); // show fallback/broken state anyway
+            setLoaded(true);
             onError?.();
           }
         }}

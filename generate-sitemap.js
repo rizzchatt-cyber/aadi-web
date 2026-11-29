@@ -16,7 +16,8 @@ const staticRoutes = [
     { url: '/collections', priority: '0.9', changefreq: 'daily', name: 'Collections' },
     { url: '/about', priority: '0.7', changefreq: 'monthly', name: 'About Us' },
     { url: '/gallery', priority: '0.8', changefreq: 'weekly', name: 'Gallery' },
-    { url: '/contact', priority: '0.7', changefreq: 'monthly', name: 'Contact Us' },
+    { url: '/contact', priority: '0.7', changefreq: 'monthly', name: 'Contact & Showroom Location' },
+    { url: '/contact#location', priority: '0.7', changefreq: 'monthly', name: 'Showroom Location — Bhanupratappur, Chhattisgarh' },
     { url: '/login', priority: '0.4', changefreq: 'monthly', name: 'Customer Login' }
 ];
 

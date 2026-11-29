@@ -1,216 +1,223 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, LogOut, User as UserIcon, ShoppingCart } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { auth } from '../firebase/config';
-import logo from '../assets/logo.png';
+import { useCart } from '../context/CartContext';
+import { Search, User, ShoppingBag, Menu, X } from 'lucide-react';
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
   const { user, role } = useAuth();
+  const { cartCount, openCart } = useCart();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const handleLogout = () => {
-    auth.signOut();
-    navigate('/');
-    setIsOpen(false);
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    setSearchOpen(false);
+    setMobileOpen(false);
+    navigate(q ? `/collections?q=${encodeURIComponent(q)}` : '/collections');
   };
 
-  const navItems = [
-    { name: 'Home', href: '/' },
-    { name: 'Collections', href: '/collections' },
-    { name: 'About', href: '/about' },
-    { name: 'Gallery', href: '/gallery' },
-    { name: 'Contact', href: '/contact' },
-  ];
+  const accountHref = user
+    ? role === 'admin'
+      ? '/admin/dashboard'
+      : '/dashboard'
+    : '/login';
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-white border-b border-gray-100 shadow-sm py-3`}>
-      <div className="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between">
+    <header className="sticky top-0 z-[120] bg-white border-b border-[#e6e6e6]">
+      <div className="flex items-center gap-3.5 px-5 py-4 max-w-[1440px] mx-auto">
+        {/* Mobile Hamburger */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label="Menu"
+          className="lg:hidden bg-transparent border-0 text-[#0a0a0a] cursor-pointer p-0.5"
+        >
+          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
 
-        {/* Left: Logo + Brand Name */}
-        <Link to="/" className="flex items-center gap-4 group flex-shrink-0 relative">
-          <div className="relative">
-            <div>
-              <motion.img
-                src={logo}
-                alt="Aaditya's Aura Logo"
-                width="48"
-                height="48"
-                className="h-12 w-auto drop-shadow-md"
-                whileHover={{ scale: 1.1, rotate: 12 }}
-                transition={{ duration: 0.3 }}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://placehold.co/100?text=Aura';
-                }}
-              />
-            </div>
-            <div className="absolute -inset-2 bg-gold/10 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="text-[9px] uppercase tracking-[0.5em] text-gold/60 font-black mb-1 group-hover:text-gold transition-colors duration-500">Aaditya's</span>
-            <span className="font-serif font-black text-xl gold-text-gradient uppercase tracking-[0.2em] group-hover:tracking-[0.25em] transition-all duration-700">Aura</span>
-          </div>
+        {/* Logo */}
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-2.5 font-extrabold text-[17px] sm:text-[20px] tracking-[0.14em] text-[#0a0a0a] whitespace-nowrap"
+        >
+          <img
+            src="/logo.png"
+            alt="Aaditya's Aura"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-contain shrink-0"
+          />
+          <span>AADITYA&apos;S AURA</span>
         </Link>
 
-        {/* Center: Desktop Nav Links */}
-        <div className="hidden md:flex items-center space-x-8">
-          {navItems.map((item) => (
+        {/* Desktop Menu — Single "Categories" link instead of individual categories */}
+        <ul className="hidden lg:flex items-center gap-7 list-none ml-6">
+          <li>
             <Link
-              key={item.name}
-              to={item.href}
-              className={`relative text-[11px] font-bold uppercase tracking-[0.25em] transition-all duration-300 group ${location.pathname === item.href ? 'text-gold' : 'text-charcoal/60 hover:text-gold'
-                }`}
+              to="/"
+              className="text-[14px] font-semibold text-[#0a0a0a] hover:text-[#ff6900] transition-colors"
             >
-              {item.name}
-              <span className={`absolute -bottom-1 left-0 h-px bg-gold transition-all duration-500 ${location.pathname === item.href ? 'w-full' : 'w-0 group-hover:w-full'
-                }`} />
+              Home
             </Link>
-          ))}
-        </div>
-
-        {/* Right: Auth Area */}
-        <div className="hidden md:flex items-center gap-4">
-          {user ? (
-            <div className="flex items-center gap-4">
-              <Link
-                to={role === 'admin' ? '/admin/dashboard' : '/dashboard'}
-                className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-charcoal/60 hover:text-gold transition-colors"
-                title="Dashboard"
-              >
-                <UserIcon size={18} className="text-gold" />
-              </Link>
-              {role !== 'admin' && (
-                <Link
-                  to="/dashboard"
-                  className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-charcoal/60 hover:text-gold transition-colors"
-                  title="My Cart"
-                >
-                  <ShoppingCart size={18} className="text-gold" />
-                </Link>
-              )}
-              <button
-                onClick={handleLogout}
-                className="text-charcoal/30 hover:text-red-500 transition-colors"
-                title="Logout"
-                aria-label="Logout"
-              >
-                <LogOut size={17} />
-              </button>
-            </div>
-          ) : (
+          </li>
+          <li>
             <Link
-              to="/login"
-              className="text-[10px] font-black uppercase tracking-[0.2em] px-6 py-2 border-2 border-gold text-gold rounded-lg hover:bg-gold hover:text-white transition-all duration-300"
+              to="/collections"
+              className="text-[14px] font-semibold text-[#0a0a0a] hover:text-[#ff6900] transition-colors"
             >
-              Login
+              Categories
             </Link>
-          )}
-        </div>
+          </li>
+          <li>
+            <Link
+              to="/gallery"
+              className="text-[14px] font-semibold text-[#0a0a0a] hover:text-[#ff6900] transition-colors"
+            >
+              Gallery
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/about"
+              className="text-[14px] font-semibold text-[#0a0a0a] hover:text-[#ff6900] transition-colors"
+            >
+              About
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/contact"
+              className="text-[14px] font-semibold text-[#0a0a0a] hover:text-[#ff6900] transition-colors"
+            >
+              Contact
+            </Link>
+          </li>
+        </ul>
 
-        {/* Mobile Toggle */}
-        <div className="md:hidden flex items-center gap-4">
-          {user && (
-            <div className="flex gap-4">
-              <Link to={role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="text-gold">
-                <UserIcon size={22} />
-              </Link>
-              {role !== 'admin' && (
-                <Link to="/dashboard" className="text-gold">
-                  <ShoppingCart size={22} />
-                </Link>
-              )}
-            </div>
-          )}
+        {/* Right Icons */}
+        <div className="ml-auto flex items-center gap-4 text-[#0a0a0a]">
           <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="text-gold p-2 bg-gold/5 rounded-xl"
-            aria-label={isOpen ? "Close Menu" : "Open Menu"}
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label="Search"
+            className="bg-transparent border-0 p-0 cursor-pointer hover:text-[#ff6900] transition-colors"
           >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
+            <Search className="w-[21px] h-[21px]" strokeWidth={2} />
+          </button>
+
+          <Link
+            to={accountHref}
+            aria-label={user ? 'Account' : 'Sign In'}
+            title={user ? `Signed in as ${user.email || 'Member'}` : 'Sign In'}
+            className="flex items-center gap-1.5 hover:text-[#ff6900] transition-colors"
+          >
+            <User className="w-[21px] h-[21px]" strokeWidth={2} />
+            {user && (
+              <span className="hidden sm:inline text-[12px] font-bold uppercase tracking-wider">
+                {role === 'admin' ? 'Admin' : 'Account'}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={openCart}
+            aria-label="Cart"
+            className="relative bg-transparent border-0 text-[#0a0a0a] p-0 cursor-pointer hover:text-[#ff6900] transition-colors"
+          >
+            <ShoppingBag className="w-[21px] h-[21px]" strokeWidth={2} />
+            {cartCount > 0 && (
+              <span className="absolute -top-2 -right-2.5 bg-[#ff6900] text-white text-[11px] font-extrabold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                {cartCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-luxury-white border-b border-gold/10 overflow-hidden shadow-md"
+      {/* Inline Search Bar */}
+      {searchOpen && (
+        <div className="border-t border-[#e6e6e6] bg-[#f5f5f5] px-5 py-3">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="max-w-[720px] mx-auto flex items-center gap-2.5"
           >
-            <motion.div
-              variants={{
-                open: { transition: { staggerChildren: 0.1, delayChildren: 0.2 } },
-                closed: { transition: { staggerChildren: 0.05, staggerDirection: -1 } }
-              }}
-              initial="closed"
-              animate="open"
-              exit="closed"
-              transition={{ duration: 0.2 }}
-              className="px-8 py-12 flex flex-col space-y-8"
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search jewellery, attar, perfume..."
+              autoFocus
+              className="flex-1 bg-white border border-[#e6e6e6] rounded-full px-4 py-2.5 text-[14px] outline-none focus:border-[#0a0a0a]"
+            />
+            <button
+              type="submit"
+              className="bg-[#0a0a0a] hover:bg-[#ff6900] text-white px-5 py-2.5 rounded-full text-[13px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
             >
-              {navItems.map((item) => (
-                <motion.div
-                  key={item.name}
-                  variants={{
-                    open: { y: 0, opacity: 1 },
-                    closed: { y: 20, opacity: 0 }
-                  }}
-                >
-                  <Link
-                    to={item.href}
-                    onClick={() => setIsOpen(false)}
-                    className={`text-2xl md:text-3xl font-serif tracking-tight transition-colors py-1 block ${location.pathname === item.href ? 'text-gold' : 'text-charcoal/80 hover:text-gold'
-                      }`}
-                  >
-                    {item.name}
-                  </Link>
-                </motion.div>
-              ))}
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              aria-label="Close search"
+              className="p-2 text-[#6b6b6b] hover:text-[#0a0a0a] cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </form>
+        </div>
+      )}
 
-              <motion.div
-                variants={{
-                  open: { y: 0, opacity: 1 },
-                  closed: { y: 20, opacity: 0 }
-                }}
-                className="pt-4 border-t border-gold/10 flex flex-col gap-4"
-              >
-                {user ? (
-                  <>
-                    <Link
-                      to={role === 'admin' ? '/admin/dashboard' : '/dashboard'}
-                      onClick={() => setIsOpen(false)}
-                      className="w-full py-4 bg-gold/5 border border-gold/20 text-gold font-bold rounded-2xl text-center text-sm tracking-widest uppercase"
-                    >
-                      My Dashboard
-                    </Link>
-                    <button
-                      onClick={handleLogout}
-                      className="w-full py-4 text-red-500 font-bold border border-red-50 border-double rounded-2xl text-sm tracking-widest uppercase"
-                    >
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="w-full py-4 gold-gradient text-white font-bold rounded-2xl text-center shadow-[0_10px_20px_rgba(191,149,63,0.2)] text-sm shimmer relative overflow-hidden tracking-widest uppercase"
-                  >
-                    Login to Aura
-                  </Link>
-                )}
-              </motion.div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </nav>
+      {/* Mobile Menu — Clean single "Categories" link */}
+      {mobileOpen && (
+        <div className="lg:hidden flex flex-col border-t border-[#e6e6e6] bg-white">
+          <Link
+            to="/"
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-semibold text-[#0a0a0a] border-b border-[#e6e6e6] hover:text-[#ff6900]"
+          >
+            Home
+          </Link>
+          <Link
+            to="/collections"
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-semibold text-[#0a0a0a] border-b border-[#e6e6e6] hover:text-[#ff6900]"
+          >
+            Categories
+          </Link>
+          <Link
+            to="/gallery"
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-semibold text-[#0a0a0a] border-b border-[#e6e6e6] hover:text-[#ff6900]"
+          >
+            Gallery
+          </Link>
+          <Link
+            to="/about"
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-semibold text-[#0a0a0a] border-b border-[#e6e6e6] hover:text-[#ff6900]"
+          >
+            About
+          </Link>
+          <Link
+            to="/contact"
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-semibold text-[#0a0a0a] border-b border-[#e6e6e6] hover:text-[#ff6900]"
+          >
+            Contact
+          </Link>
+          <Link
+            to={accountHref}
+            onClick={() => setMobileOpen(false)}
+            className="px-5 py-3.5 font-bold text-[#ff6900] hover:opacity-80"
+          >
+            {user ? (role === 'admin' ? 'Admin Dashboard' : 'My Account') : 'Sign In / Register'}
+          </Link>
+        </div>
+      )}
+    </header>
   );
 }
-

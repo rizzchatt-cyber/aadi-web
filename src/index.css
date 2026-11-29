@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Playfair Display", serif;
-  --font-sans: "Poppins", sans-serif;
+  --font-serif: "Helvetica Neue", Helvetica, Arial, "Poppins", sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "Poppins", sans-serif;
 
   --color-luxury-white: #ffffff;
-  --color-luxury-cream: #f8f6f2;
-  --color-charcoal: #222222;
-  --color-gold: #d4af37;
-  --color-gold-light: #f5d76e;
+  --color-luxury-cream: #f5f5f5;
+  --color-charcoal: #0a0a0a;
+  --color-gold: #ff6900;
+  --color-gold-light: #ff9a44;
+}
+
+:root {
+  --aura-black: #0a0a0a;
+  --aura-white: #ffffff;
+  --aura-accent: #ff6900;
+  --aura-gray: #f5f5f5;
+  --aura-line: #e6e6e6;
+  --aura-muted: #6b6b6b;
 }
 
 @layer base {
   html {
     scroll-padding-top: 80px;
-    /* Smooth scrolling — hardware accelerated on modern browsers */
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
-  /* iOS Safari: prevent input zoom, smooth scroll, momentum */
   @supports (-webkit-touch-callout: none) {
     html {
       -webkit-overflow-scrolling: touch;
@@ -33,29 +40,18 @@
   }
 
   body {
-    @apply bg-luxury-white text-charcoal font-sans selection:bg-gold selection:text-luxury-white;
+    @apply bg-white text-[#0a0a0a] font-sans selection:bg-[#ff6900] selection:text-white;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Only show dot grid on desktop — mobile gets plain white */
-    background-image: radial-gradient(circle at 2px 2px, rgba(191, 149, 63, 0.05) 1px, transparent 0);
-    background-size: 40px 40px;
-    /* Prevent overflow-x flicker on mobile */
+    line-height: 1.45;
     overflow-x: hidden;
   }
 
-  @media (max-width: 768px) {
-    body {
-      background-image: none;
-      background-color: var(--color-luxury-white);
-    }
-  }
-
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif text-charcoal;
+    color: var(--aura-black);
   }
 
-  /* Reduce motion for accessibility + battery on prefer-reduced-motion */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -64,7 +60,6 @@
     }
   }
 
-  /* Native img optimization */
   img {
     max-width: 100%;
     height: auto;
@@ -74,118 +69,72 @@
 
 @layer utilities {
   .glass {
-    @apply bg-luxury-white/80 border-b border-gold/10 shadow-sm;
+    @apply bg-white/95 border-b border-[#e6e6e6];
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
 
-  @media (max-width: 768px) {
-    /* Remove backdrop-filter on mobile — massive perf drain */
-    .glass {
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      @apply bg-luxury-white border-b border-gold/10 shadow-sm;
-    }
-  }
-
-  /* GPU layer promotion — only use on elements that truly animate */
   .transform-gpu {
     transform: translateZ(0);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
   }
 
-  /* Product cards — promote to own layer only during hover/animation */
-  .product-card {
-    isolation: isolate;
-  }
-  .product-card:hover {
-    will-change: transform;
-  }
-
   .gold-gradient {
-    @apply bg-linear-to-r from-[#bf953f] via-[#fcf6ba] to-[#b38728];
+    background: linear-gradient(135deg, #0a0a0a 0%, #262626 100%);
   }
 
-  .gold-text-gradient {
-    @apply bg-linear-to-r from-[#bf953f] via-[#fcf6ba] to-[#b38728] bg-clip-text text-transparent;
-  }
-
-  .shadow-premium {
-    box-shadow: 0 10px 30px rgba(34, 34, 34, 0.03);
-  }
-
-  .shadow-luxury {
-    box-shadow: 0 20px 40px -10px rgba(191, 149, 63, 0.15);
-  }
-
-  .border-luxury {
-    @apply border border-gold/10 hover:border-gold/25 transition-all duration-700;
-  }
-
-  .tracking-luxury {
-    @apply tracking-[0.15em] md:tracking-[0.25em];
-  }
-
-  /* Shimmer for button highlights */
-  .shimmer {
-    position: relative;
-    overflow: hidden;
-  }
-  .shimmer::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
-      to bottom right,
-      rgba(255,255,255,0) 0%,
-      rgba(255,255,255,0) 40%,
-      rgba(255,255,255,0.4) 50%,
-      rgba(255,255,255,0) 60%,
-      rgba(255,255,255,0) 100%
-    );
-    transform: rotate(45deg);
-    animation: shimmer-sweep 4s infinite linear;
-  }
-  @keyframes shimmer-sweep {
-    0%   { transform: translateX(-150%) rotate(45deg); }
-    100% { transform: translateX(150%) rotate(45deg); }
-  }
-
-  /* Image skeleton shimmer — used by DriveImage loading state */
-  @keyframes shimmer-slide {
-    0%   { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
   .animate-shimmer {
-    background: linear-gradient(
-      90deg,
-      #f5efe0 0%,
-      #ede0c4 38%,
-      #fdf8ef 50%,
-      #ede0c4 62%,
-      #f5efe0 100%
-    );
+    background: linear-gradient(90deg, #f3f3f3 25%, #e8e8e8 50%, #f3f3f3 75%);
     background-size: 200% 100%;
-    animation: shimmer-slide 1.6s ease-in-out infinite;
+    animation: auraShimmer 1.4s infinite linear;
   }
 
-  /* Off-screen product cards — let browser skip paint/layout */
-  @supports (content-visibility: auto) {
-    .product-card {
-      content-visibility: auto;
-      contain-intrinsic-size: 0 400px;
-    }
+  .aura-card-perf {
+    content-visibility: auto;
+    contain-intrinsic-size: 280px 390px;
   }
 
-  .hide-scrollbar {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
+}
+
+@keyframes auraShimmer {
+  0% {
+    background-position: 200% 0;
   }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Custom Toast */
+.aura-toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--aura-black);
+  color: #fff;
+  padding: 13px 24px;
+  border-radius: 40px;
+  font-weight: 600;
+  font-size: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s ease;
+  z-index: 9999;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.aura-toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }

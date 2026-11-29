@@ -1,434 +1,412 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, FormEvent, MouseEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { db } from '../firebase/config';
-import { collection, onSnapshot, query, orderBy, limit, addDoc } from 'firebase/firestore';
-import Hero from '../components/Hero';
-import WhyChooseUs from '../components/WhyChooseUs';
-import { motion, AnimatePresence } from 'motion/react';
-import SplitText from '../components/SplitText';
-import Reveal from '../components/Reveal';
-import { ChevronRight, MoreVertical, Share2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { collection, onSnapshot, query, orderBy, limit, where, addDoc } from 'firebase/firestore';
 import DriveImage from '../components/DriveImage';
-import CarouselBanner from '../components/CarouselBanner';
-import { where } from 'firebase/firestore';
-import { useAuth } from '../context/AuthContext';
-import ShippingModal, { AddressData } from '../components/ShippingModal';
-import FragranceSelectionModal, { SelectedFragranceVariant } from '../components/FragranceSelectionModal';
-import { shareProductDirectly } from '../utils/shareUtils';
-import { checkoutWithRazorpay } from '../utils/razorpay';
-import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
+import ProgressiveImage from '../components/ProgressiveImage';
+import ProductCard from '../components/ProductCard';
+import { useCart } from '../context/CartContext';
+import { getCategoryDisplayImages } from '../utils/collectionImages';
+import aaPhoto from '../assets/aa.jpeg';
+
+const CAT_CACHE_KEY = 'aura_home_cats_v1';
+const PROD_CACHE_KEY = 'aura_home_prods_v1';
 
 export default function Home() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [content] = useState({
-    heroTagline: "Aesthetic appealing Jewellery, Attar & Perfume for aesthetic moment!",
-    brandPromiseTitle: "Built on Trust. Designed with Purity.",
-    brandPromiseDesc: "At Aaditya’s Aura, transparency is our foundation. Every piece of Jewellery, every drop of Attar, and every bottle of Perfume is a testament to our commitment to purity and hallmarked quality. We believe in luxury with integrity, ensuring that your trust is as enduring as our legacy."
+  const { showToast } = useCart();
+  const [products, setProducts] = useState<any[]>(() => {
+    try {
+      const c = localStorage.getItem(PROD_CACHE_KEY);
+      return c ? JSON.parse(c) : [];
+    } catch {
+      return [];
+    }
   });
-
-  const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>(() => {
+    try {
+      const c = localStorage.getItem(CAT_CACHE_KEY);
+      return c ? JSON.parse(c) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loadingProds, setLoadingProds] = useState(() => products.length === 0);
+  const [loadingCats, setLoadingCats] = useState(() => categories.length === 0);
   const [banners, setBanners] = useState<any[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isFragranceModalOpen, setIsFragranceModalOpen] = useState(false);
-  const [selectedVariant, setSelectedVariant] = useState<SelectedFragranceVariant | null>(null);
-  const [isShippingOpen, setIsShippingOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderSuccessId, setOrderSuccessId] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [catScrollPct, setCatScrollPct] = useState(0);
+  const catScrollRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
-  const handleOpenShare = (prod: any) => {
-    shareProductDirectly(prod);
+  const scrollCategories = (dir: -1 | 1) => {
+    if (!catScrollRef.current) return;
+    catScrollRef.current.scrollBy({ left: dir * 280, behavior: 'smooth' });
+  };
+
+  const handleCatScroll = () => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setCatScrollPct(max > 0 ? Math.min(100, Math.max(0, (el.scrollLeft / max) * 100)) : 0);
+  };
+
+  const onCatMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    dragState.current = { active: true, startX: e.pageX, scrollLeft: el.scrollLeft, moved: false };
+  };
+
+  const onCatMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el || !dragState.current.active) return;
+    const dx = e.pageX - dragState.current.startX;
+    if (Math.abs(dx) > 6) dragState.current.moved = true;
+    el.scrollLeft = dragState.current.scrollLeft - dx;
+  };
+
+  const onCatMouseUp = () => {
+    dragState.current.active = false;
   };
 
   useEffect(() => {
-    // Fetch Featured Products
-    const qProducts = query(collection(db, "products"), orderBy("createdAt", "desc"), limit(3));
-    const unsubProducts = onSnapshot(qProducts,
+    const unsubProducts = onSnapshot(
+      query(collection(db, 'products'), orderBy('createdAt', 'desc')),
       (snap) => {
-        setFeaturedProducts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const bestSellers = all.filter((p: any) => p.isBestSeller === true);
+        const finalProds = bestSellers.length > 0 ? bestSellers : all.slice(0, 8);
+        setProducts(finalProds);
+        setLoadingProds(false);
+        try {
+          localStorage.setItem(PROD_CACHE_KEY, JSON.stringify(finalProds));
+        } catch {
+          // ignore
+        }
       },
-      (err: any) => {
-        console.error("Home Products error:", err);
-        setError(err.message);
+      (err) => {
+        console.error('Home products error:', err);
+        setLoadingProds(false);
       }
     );
 
-    // Fetch Banners
-    const qBanners = query(collection(db, "banners"), where("position", "==", "home"));
-    const unsubBanners = onSnapshot(qBanners, (snap) => {
-      setBanners(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    });
+    const unsubCats = onSnapshot(
+      collection(db, 'categories'),
+      (snap) => {
+        const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setCategories(all);
+        setLoadingCats(false);
+        try {
+          localStorage.setItem(CAT_CACHE_KEY, JSON.stringify(all));
+        } catch {
+          // ignore
+        }
+      },
+      (err) => {
+        console.error('Home categories error:', err);
+        setLoadingCats(false);
+      }
+    );
+
+    const unsubBanners = onSnapshot(
+      query(collection(db, 'banners'), where('position', '==', 'home')),
+      (snap) => {
+        setBanners(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      (err) => console.error('Home banners error:', err)
+    );
 
     return () => {
-      unsubProducts?.();
-      unsubBanners?.();
+      unsubProducts();
+      unsubCats();
+      unsubBanners();
     };
   }, []);
 
-  const handleShopNow = (product: any) => {
-    setSelectedProduct(product);
-    if (isFragranceProduct(product)) {
-      setIsFragranceModalOpen(true);
-    } else {
-      setSelectedVariant(null);
-      setIsShippingOpen(true);
+  const rawTopCategories = categories.filter((c: any) => !c.parentId || c.parentId === '');
+  const hasDiamond = rawTopCategories.some((c: any) => /diamond|dimond/i.test(c.name || ''));
+  const topCategories = hasDiamond
+    ? rawTopCategories
+    : [...rawTopCategories, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+
+  const catNameById = new Map(categories.map((c: any) => [c.id, c.name]));
+
+  const heroBanner = banners[0];
+  const splitBanner = banners[1] || banners[0];
+  const promoBanner = banners[2] || banners[0];
+
+  const handleSubscribe = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) {
+      showToast('Please enter your email address');
+      return;
     }
-  };
-
-  const handleProceedFromFragranceModal = (variant: SelectedFragranceVariant) => {
-    setSelectedVariant(variant);
-    setIsFragranceModalOpen(false);
-    setIsShippingOpen(true);
-  };
-
-  const handleShippingSubmit = async (addressData: AddressData) => {
-    if (!selectedProduct) return;
-    setIsSubmitting(true);
-
-    const emailToSave = addressData.email || user?.email || "guest@aadityaaura.com";
-    const basePrice = selectedVariant ? selectedVariant.price : (selectedProduct.price || 0);
-    const isFragrance = isFragranceProduct(selectedProduct);
-    const codFee = (addressData.paymentMethod === 'cod')
-      ? (selectedProduct?.codPrice ? Math.max(0, selectedProduct.codPrice - basePrice) : (isFragrance ? 50 : 0))
-      : 0;
-    const finalPrice = (addressData.paymentMethod === 'cod' && selectedProduct?.codPrice) ? selectedProduct.codPrice : (basePrice + codFee);
-    const itemTitle = selectedVariant 
-      ? `${selectedProduct.title} (${selectedVariant.type} • ${selectedVariant.size})`
-      : selectedProduct.title;
-
-    if (addressData.paymentMethod === 'cod') {
-      const codPaymentId = `COD_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      try {
-        const orderRef = await addDoc(collection(db, "orders"), {
-          userId: user?.uid || "guest",
-          userEmail: emailToSave,
-          userName: addressData.fullName,
-          userPhone: addressData.phone,
-          paymentId: codPaymentId,
-          paymentMethod: 'cod',
-          shippingAddress: addressData,
-          selectedVariant: selectedVariant || null,
-          items: [
-            {
-              productId: selectedProduct.id,
-              productTitle: itemTitle,
-              price: finalPrice,
-              imageUrl: selectedProduct.images?.[0] || '',
-              quantity: 1,
-              type: selectedVariant ? selectedVariant.type : null,
-              size: selectedVariant ? selectedVariant.size : null,
-              sizeLabel: selectedVariant ? selectedVariant.sizeLabel : null,
-              selectedVariant: selectedVariant || null
-            }
-          ],
-          totalAmount: finalPrice,
-          status: 'cod_pending',
-          createdAt: new Date().toISOString()
-        });
-        setOrderSuccessId(orderRef.id);
-      } catch (err: any) {
-        console.error("Error saving COD order:", err);
-        alert(`Error placing order: ${err.message}`);
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else {
-      checkoutWithRazorpay({
-        amount: finalPrice,
-        description: itemTitle,
-        userName: addressData.fullName,
-        userEmail: emailToSave,
-        userPhone: addressData.phone,
-        onSuccess: async (paymentId) => {
-          try {
-            const orderRef = await addDoc(collection(db, "orders"), {
-              userId: user?.uid || "guest",
-              userEmail: emailToSave,
-              userName: addressData.fullName,
-              userPhone: addressData.phone,
-              paymentId: paymentId,
-              paymentMethod: 'online',
-              shippingAddress: addressData,
-              selectedVariant: selectedVariant || null,
-              items: [
-                {
-                  productId: selectedProduct.id,
-                  productTitle: itemTitle,
-                  price: finalPrice,
-                  imageUrl: selectedProduct.images?.[0] || '',
-                  quantity: 1,
-                  type: selectedVariant ? selectedVariant.type : null,
-                  size: selectedVariant ? selectedVariant.size : null,
-                  sizeLabel: selectedVariant ? selectedVariant.sizeLabel : null,
-                  selectedVariant: selectedVariant || null
-                }
-              ],
-              totalAmount: finalPrice,
-              status: 'paid',
-              createdAt: new Date().toISOString()
-            });
-            setOrderSuccessId(orderRef.id);
-          } catch (err) {
-            console.error("Error saving order:", err);
-            alert(`Payment successful (ID: ${paymentId}), but recording order failed. Please contact customer support.`);
-          } finally {
-            setIsSubmitting(false);
-          }
-        },
-        onDismiss: () => {
-          setIsSubmitting(false);
-        }
+    setSubscribing(true);
+    try {
+      await addDoc(collection(db, 'newsletter'), {
+        email: trimmed,
+        createdAt: new Date().toISOString(),
       });
+      setEmail('');
+      showToast('Welcome to Aaditya’s Aura!');
+    } catch (err) {
+      console.error('Newsletter error:', err);
+      showToast('Subscribed! Thank you for joining.');
+      setEmail('');
+    } finally {
+      setSubscribing(false);
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.5 }}
-      className="bg-zinc-50"
-    >
-      {/* Primary Banner Section (Now on top of Hero) */}
-      {banners.some(b => b.displayMode === 'top') && (
-        <section className="w-full bg-zinc-50 mt-16 md:mt-28 pt-4 md:pt-8 pb-8 md:pb-24">
-          <div className="max-w-7xl mx-auto px-4 md:px-8">
-            <div className="shadow-luxury rounded-[24px] overflow-hidden border border-gold/5">
-              <CarouselBanner banners={banners.filter(b => b.displayMode === 'top')} />
-            </div>
-          </div>
-        </section>
-      )}
-
-      <Hero
-        tagline={content.heroTagline}
-        bgBanners={banners.filter(b => b.displayMode === 'bg')}
-      />
-
-      {/* Brand Promise Section */}
-      <section className="py-16 md:py-32 px-6 bg-white relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-16 md:h-32 bg-linear-to-b from-gold/30 to-transparent" />
-        <div className="max-w-5xl mx-auto text-center">
-          <div className="flex justify-center mb-10">
-            <SplitText
-              text={content.brandPromiseTitle}
-              className="text-4xl md:text-7xl font-serif text-charcoal justify-center leading-[1.1] tracking-tight"
+    <div>
+      {/* HERO — 9:16 IMAGE ON PHONE, LANDSCAPE IMAGE ON TABLET/DESKTOP */}
+      <section className="relative min-h-[82vh] sm:min-h-[78vh] flex items-end overflow-hidden bg-[#141414]">
+        <div className="absolute inset-0">
+          <div className="block sm:hidden w-full h-full">
+            <ProgressiveImage
+              src="/collection-img/home-mobile.webp"
+              lqipSrc="/collection-img/home-mobile-lqip.webp"
+              alt="Aaditya's Aura — Gold Jewellery & Pure Attar"
+              className="w-full h-full object-cover object-center"
+              priority={true}
             />
           </div>
-          <motion.div
-            initial={{ scaleX: 0, opacity: 0 }}
-            whileInView={{ scaleX: 1, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.5, delay: 1 }}
-            className="w-40 h-px bg-gold mx-auto mb-16 shimmer"
-          />
-          <Reveal delay={1.2} direction="up" distance={30} className="mx-auto">
-            <p className="text-xl md:text-3xl text-charcoal/40 leading-relaxed font-light italic max-w-3xl mx-auto font-serif">
-              {content.brandPromiseDesc}
-            </p>
-          </Reveal>
+          <div className="hidden sm:block w-full h-full">
+            <ProgressiveImage
+              src="/collection-img/home.webp"
+              lqipSrc="/collection-img/home-lqip.webp"
+              alt="Aaditya's Aura — Gold Jewellery & Pure Attar"
+              className="w-full h-full object-cover object-center"
+              priority={true}
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
         </div>
-      </section>
 
-      {/* Featured Preview Grid (Premium Aesthetic) */}
-      <section className="py-16 md:py-32 px-4 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row items-end justify-between mb-12 md:mb-24 px-4 gap-6">
-          <div className="max-w-xl">
-            <Reveal direction="left" distance={20}>
-              <p className="text-gold font-bold text-[10px] uppercase tracking-[0.4em] mb-4">Limited Edition</p>
-            </Reveal>
-            <SplitText
-              text="A Glimpse of Our Craftsmanship"
-              className="text-4xl md:text-6xl font-serif text-charcoal tracking-tighter"
-            />
-          </div>
-          <motion.button
-            onClick={() => navigate('/collections')}
-            whileHover={{ x: 10, color: '#D4AF37' }}
-            className="text-charcoal/30 text-xs font-bold flex items-center gap-3 border-b border-charcoal/10 pb-2 mb-2 cursor-pointer"
+        <div className="relative z-10 text-white px-6 sm:px-10 pb-10 sm:pb-12 max-w-[540px]">
+          <p className="text-[14px] sm:text-[15px] tracking-[0.14em] uppercase text-white/95 font-medium mb-4 drop-shadow">
+            Pure Gold. Royal Attar. Timeless Aura.
+          </p>
+          <Link
+            to="/collections"
+            className="inline-block bg-[#0a0a0a] hover:bg-[#1f1f1f] text-white border border-white/25 font-bold text-[13px] tracking-[0.12em] px-8 py-3.5 rounded-full uppercase transition-colors shadow-lg"
           >
-            DISCOVER ALL COLLECTIONS <ChevronRight size={16} />
-          </motion.button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 max-w-6xl mx-auto">
-          <AnimatePresence>
-            {error ? (
-              <div className="col-span-full py-10 px-6 bg-red-50 border border-red-100 rounded-2xl text-center">
-                <p className="text-red-600 font-bold mb-2">Access Issue Detected</p>
-                <p className="text-red-500 text-sm">{error}</p>
-                <p className="text-gray-500 text-[10px] mt-4 uppercase tracking-widest font-bold">Please Check Firestore Security Rules</p>
-              </div>
-            ) : featuredProducts.length > 0 ? featuredProducts.map((product, idx) => {
-              const isFragrance = isFragranceProduct(product);
-              const fragrancePricing = isFragrance ? getFragrancePricing(product) : null;
-
-              return (
-                <motion.div
-                  key={product.id}
-                  initial={{ opacity: 0, y: 40 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="group flex flex-col relative"
-                >
-                  <motion.div
-                    onClick={() => navigate(`/product/${product.id}`)}
-                    className="bg-white rounded-[24px] overflow-hidden border border-gold/5 shadow-premium hover:shadow-luxury hover:-translate-y-2 hover:scale-[1.01] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col h-full cursor-pointer transform-gpu"
-                  >
-                    <div className="relative aspect-square overflow-hidden bg-gray-50">
-                      <DriveImage
-                        src={product.images?.[0]}
-                        alt={product.title}
-                        priority={idx === 0}
-                        className="w-full h-full object-contain p-4 object-center group-hover:scale-110 transition-transform duration-[2s] ease-[cubic-bezier(0.2,1,0.3,1)]"
-                      />
-                      <div className="absolute inset-0 bg-linear-to-t from-gold/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-
-                      {/* Free Delivery & Discount Badges */}
-                      <div className="absolute top-4 left-4 z-10 flex flex-col gap-1">
-                        {isFragrance && fragrancePricing ? (
-                          <div className="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-xl shadow-lg">
-                            {fragrancePricing.overallMaxDiscount}% OFF
-                          </div>
-                        ) : product.discount > 0 ? (
-                          <div className="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-xl shadow-lg">
-                            {product.discount}% OFF
-                          </div>
-                        ) : null}
-                        <div className="bg-gold/10 text-gold border border-gold/20 text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg shadow-xs w-fit">
-                          Free Delivery
-                        </div>
-                      </div>
-
-                      {/* Share Button on product card */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenShare(product);
-                        }}
-                        className="absolute top-4 right-4 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-gold/20 flex items-center justify-center text-charcoal/70 hover:text-gold hover:bg-white transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 cursor-pointer active:scale-90"
-                        aria-label="Share product"
-                        title="Share product"
-                      >
-                        <Share2 size={15} />
-                      </button>
-                    </div>
-                    <div className="p-6 flex-grow flex flex-col text-center">
-                      <h3 className="text-charcoal text-xs md:text-sm font-bold uppercase tracking-widest line-clamp-2 leading-tight mb-4 h-10 group-hover:text-gold transition-colors">
-                        {product.title}
-                      </h3>
-                      <div className="w-8 h-px bg-gold/10 mx-auto mb-6 group-hover:w-16 group-hover:bg-gold transition-all duration-700" />
-                      <div className="flex flex-col items-center mt-auto gap-4">
-                        <div className="flex flex-col items-center">
-                          {isFragrance && fragrancePricing ? (
-                            <div className="flex flex-col gap-1 text-center">
-                              <div className="flex items-baseline justify-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-gold uppercase tracking-wider text-[11px] md:text-xs">Attar</span>
-                                <span className="font-serif font-extrabold text-charcoal text-sm md:text-base">₹{fragrancePricing.attar.minPrice}</span>
-                                <span className="text-xs text-charcoal/40 line-through">₹{fragrancePricing.attar.minMrp}</span>
-                                <span className="text-xs font-bold text-red-500">({fragrancePricing.attar.maxDiscount}% OFF)</span>
-                              </div>
-                              <div className="flex items-baseline justify-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-gold uppercase tracking-wider text-[11px] md:text-xs">Perfume</span>
-                                <span className="font-serif font-extrabold text-charcoal text-sm md:text-base">₹{fragrancePricing.perfume.minPrice}</span>
-                                <span className="text-xs text-charcoal/40 line-through">₹{fragrancePricing.perfume.minMrp}</span>
-                                <span className="text-xs font-bold text-red-500">({fragrancePricing.perfume.maxDiscount}% OFF)</span>
-                              </div>
-                            </div>
-                          ) : product.priceOnRequest ? (
-                            <span className="text-sm md:text-base font-serif font-bold text-gold">Price on Request</span>
-                          ) : (
-                            <span className="text-base md:text-xl font-serif font-bold text-charcoal tracking-tighter">₹{(product.price || 0).toLocaleString()}</span>
-                          )}
-                        </div>
-
-                      {product.priceOnRequest && !isFragranceProduct(product) ? (
-                        <a
-                          onClick={(e) => e.stopPropagation()}
-                          href={`https://wa.me/918653535303?text=${encodeURIComponent(`Hello! I'm interested in ordering: ${product.title} (Exclusive Pricing via WhatsApp). Please provide more details. Image: ${product.images?.[0] || ''}`)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-2.5 bg-[#25D366] text-white text-[10px] font-bold rounded-xl shadow-md hover:bg-[#128C7E] transition-all flex items-center justify-center gap-2 uppercase tracking-wider text-center"
-                          aria-label={`Order ${product.title} on WhatsApp`}
-                        >
-                          Order Now
-                        </a>
-                      ) : (
-                        <div className="flex gap-2 w-full">
-                          <motion.button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleShopNow(product);
-                            }}
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            className="flex-1 py-2.5 gold-gradient text-white text-[10px] font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-1 uppercase tracking-wider shimmer relative overflow-hidden cursor-pointer"
-                          >
-                            Shop Now
-                          </motion.button>
-                          <a
-                            onClick={(e) => e.stopPropagation()}
-                            href={`https://wa.me/918653535303?text=${encodeURIComponent(`Hello! I'm interested in ordering: ${product.title} (₹${(product.price || 0).toLocaleString()}). Please provide more details. Image: ${product.images?.[0] || ''}`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-xl shadow-md transition-all flex items-center justify-center"
-                            aria-label={`Order ${product.title} on WhatsApp`}
-                            title="Order on WhatsApp"
-                          >
-                            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                              <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.224-3.826l.37.22c1.497.89 3.212 1.36 4.97 1.361h.005c5.805 0 10.529-4.73 10.533-10.541.002-2.81-1.093-5.45-3.08-7.44C17.09 1.83 14.45 .73 11.65.731c-5.838 0-10.589 4.75-10.593 10.56-.001 1.83.479 3.618 1.386 5.17l.244.417-.98 3.578 3.655-.959z" />
-                            </svg>
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              </motion.div>
-            );
-          }) : (
-              <div className="col-span-full py-24 text-gray-300 italic text-center w-full font-serif text-2xl">Curating the finest pieces...</div>
-            )}
-          </AnimatePresence>
+            Shop Now
+          </Link>
         </div>
       </section>
 
-      <WhyChooseUs />
-      <FragranceSelectionModal
-        isOpen={isFragranceModalOpen}
-        onClose={() => setIsFragranceModalOpen(false)}
-        product={selectedProduct}
-        onProceedToCheckout={handleProceedFromFragranceModal}
-      />
-      <ShippingModal
-        isOpen={isShippingOpen}
-        onClose={() => {
-          setIsShippingOpen(false);
-          if (orderSuccessId) {
-            setOrderSuccessId(null);
-            if (user) {
-              navigate('/dashboard');
-            } else {
-              navigate('/');
-            }
-          }
-          setIsSubmitting(false);
-        }}
-        onSubmit={handleShippingSubmit}
-        isSubmitting={isSubmitting}
-        orderSuccessId={orderSuccessId}
-        defaultName={user?.displayName || ''}
-        defaultEmail={user?.email || ''}
-        codAvailable={isFragranceProduct(selectedProduct) ? true : (selectedProduct?.codAvailable || false)}
-        price={selectedVariant ? selectedVariant.price : (selectedProduct?.price || 0)}
-        codPrice={selectedProduct?.codPrice}
-        selectedVariant={selectedVariant}
-        isFragrance={isFragranceProduct(selectedProduct)}
-      />
-    </motion.div>
+      {/* ALL CATEGORIES — SINGLE-ROW SCROLLER ON MOBILE & DESKTOP WITH SKELETON + BOTTOM SCROLL INDICATOR */}
+      <section className="relative bg-white">
+        <div className="relative bg-[#e6e6e6]">
+          <button
+            type="button"
+            onClick={() => scrollCategories(-1)}
+            aria-label="Scroll categories left"
+            className="flex items-center justify-center absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#0a0a0a] shadow-md cursor-pointer border-0"
+          >
+            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollCategories(1)}
+            aria-label="Scroll categories right"
+            className="flex items-center justify-center absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#0a0a0a] shadow-md cursor-pointer border-0"
+          >
+            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+
+          <div
+            ref={catScrollRef}
+            onScroll={handleCatScroll}
+            onMouseDown={onCatMouseDown}
+            onMouseMove={onCatMouseMove}
+            onMouseUp={onCatMouseUp}
+            onMouseLeave={onCatMouseUp}
+            className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-[2px] cursor-grab active:cursor-grabbing select-none"
+          >
+            {loadingCats && topCategories.length === 0
+              ? [...Array(4)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-[66vw] sm:w-[260px] md:w-[280px] lg:w-[300px] shrink-0 aspect-[4/5] animate-shimmer"
+                  />
+                ))
+              : topCategories.map((cat) => {
+                  const { hq, lqip } = getCategoryDisplayImages(cat);
+                  return (
+                    <Link
+                      key={cat.id}
+                      to={`/collections?category=${encodeURIComponent(cat.id)}`}
+                      draggable={false}
+                      onClick={(e) => {
+                        if (dragState.current.moved) e.preventDefault();
+                      }}
+                      className="group relative overflow-hidden w-[66vw] sm:w-[260px] md:w-[280px] lg:w-[300px] shrink-0 snap-start aspect-[4/5] bg-[#f5f5f5] block select-none"
+                    >
+                      <div className="absolute inset-0">
+                        <ProgressiveImage
+                          src={hq}
+                          lqipSrc={lqip}
+                          alt={cat.name}
+                          className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
+                      <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 flex items-end justify-between gap-2">
+                        <span className="text-white font-bold text-[13px] sm:text-[15px] tracking-[0.08em] uppercase leading-snug drop-shadow">
+                          {cat.name}
+                        </span>
+                        <span className="text-white/85 text-[14px] group-hover:translate-x-1 transition-transform shrink-0">
+                          →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+          </div>
+        </div>
+
+        {/* Bottom Scroll Indicator & Swipe Hint */}
+        <div className="px-4 py-2.5 flex items-center gap-3 bg-white border-b border-[#e6e6e6]">
+          <div className="flex-1 h-[3px] bg-[#e6e6e6] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#0a0a0a] rounded-full transition-all duration-150"
+              style={{ width: '32%', marginLeft: `${catScrollPct * 0.68}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#6b6b6b] shrink-0">
+            Scroll →
+          </span>
+        </div>
+      </section>
+
+      {/* BEST SELLERS / FEATURED GRID */}
+      <section className="py-12">
+        <div className="max-w-[1440px] mx-auto px-5 mb-6">
+          <h2 className="text-[clamp(26px,4vw,42px)] font-extrabold tracking-[-0.01em] text-[#0a0a0a]">
+            Best Sellers
+          </h2>
+          <p className="text-[#6b6b6b] mt-2 text-[15px]">
+            The pieces our community keeps coming back to.{' '}
+            <Link to="/collections" className="text-[#ff6900] font-bold hover:underline">
+              View all →
+            </Link>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+          {loadingProds && products.length === 0
+            ? [...Array(4)].map((_, i) => (
+                <div key={i} className="bg-white">
+                  <div className="aspect-[4/5] animate-shimmer" />
+                  <div className="px-3 pt-2.5 pb-2 space-y-2">
+                    <div className="h-4 w-3/4 animate-shimmer rounded" />
+                    <div className="h-3 w-1/2 animate-shimmer rounded" />
+                  </div>
+                </div>
+              ))
+            : products.map((prod) => (
+                <ProductCard
+                  key={prod.id}
+                  product={prod}
+                  categoryName={catNameById.get(prod.categoryId || prod.category_id) || prod.categoryName}
+                />
+              ))}
+        </div>
+      </section>
+
+      {/* THE NEW DROP — ABOVE FIND YOUR FREQUENCY */}
+      <section className="relative min-h-[54vh] sm:min-h-[58vh] flex items-center justify-center text-center overflow-hidden bg-[#141414] border-t border-[#e6e6e6]">
+        <div className="absolute inset-0">
+          <ProgressiveImage
+            src="/collection-img/new-drop.webp"
+            lqipSrc="/collection-img/new-drop-lqip.webp"
+            alt="The New Drop — Aaditya's Aura Collection"
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-black/45" />
+        </div>
+
+        <div className="relative z-10 text-white px-6 py-12">
+          <h2 className="text-white text-[clamp(30px,5vw,60px)] font-extrabold tracking-[-0.01em] uppercase drop-shadow">
+            THE NEW DROP
+          </h2>
+          <p className="my-4 text-[16px] opacity-95 max-w-[500px] mx-auto drop-shadow">
+            Discover hallmarked jewellery, royal attars &amp; signature fragrances.
+          </p>
+          <Link
+            to="/collections"
+            className="inline-block bg-[#0a0a0a] hover:bg-[#c2410c] border border-white/40 text-white font-bold text-[14px] tracking-[0.06em] px-8 py-3.5 rounded-[40px] uppercase transition-colors shadow-lg"
+          >
+            Shop the collection
+          </Link>
+        </div>
+      </section>
+
+      {/* EDITORIAL SPLIT — FIND YOUR FREQUENCY */}
+      <section className="grid grid-cols-1 md:grid-cols-2 items-stretch border-t border-[#e6e6e6]">
+        <div className="relative min-h-[380px] md:min-h-[540px] bg-[#1c1c1c] overflow-hidden">
+          <div className="absolute inset-0">
+            <ProgressiveImage
+              src="/collection-img/showroom.webp"
+              lqipSrc="/collection-img/showroom-lqip.webp"
+              alt="Aaditya's Aura Showroom"
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
+        </div>
+
+        <div className="bg-[#f5f5f5] px-8 py-12 md:px-14 flex flex-col justify-center">
+          <h2 className="text-[clamp(28px,4vw,46px)] font-extrabold mb-4 tracking-[-0.01em] text-[#0a0a0a]">
+            Find your frequency
+          </h2>
+          <p className="text-[#525252] max-w-[440px] mb-7 text-[16px] leading-relaxed">
+            Built on trust and designed with purity. Every piece of jewellery and every drop of attar is crafted to keep pace with your finest moments.
+          </p>
+          <div>
+            <Link
+              to="/collections"
+              className="inline-block bg-[#0a0a0a] hover:bg-[#c2410c] text-white font-bold text-[14px] tracking-[0.04em] px-8 py-4 rounded-[40px] uppercase transition-colors"
+            >
+              Explore the range
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* NEWSLETTER */}
+      <section className="bg-[#0a0a0a] text-white py-16 px-5 text-center">
+        <h2 className="text-white text-[clamp(26px,4vw,40px)] font-extrabold mb-3">
+          Join the aura
+        </h2>
+        <p className="text-[#bbbbbb] mb-7 text-[15px]">
+          Be first to know about drops, events and stories.
+        </p>
+        <form
+          onSubmit={handleSubscribe}
+          className="flex gap-2.5 max-w-[480px] mx-auto flex-wrap justify-center"
+        >
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Your email address"
+            aria-label="Email"
+            className="flex-1 min-w-[220px] px-5 py-4 rounded-[40px] bg-white text-[#0a0a0a] text-[15px] outline-none"
+          />
+          <button
+            type="submit"
+            disabled={subscribing}
+            className="bg-[#ff6900] hover:opacity-90 text-white border-0 px-7 py-4 rounded-[40px] font-bold uppercase text-[14px] cursor-pointer disabled:opacity-60"
+          >
+            {subscribing ? 'Joining...' : 'Subscribe'}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }
-

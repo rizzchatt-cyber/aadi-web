@@ -38,7 +38,8 @@ import {
     ArrowUpDown,
     Phone,
     Truck,
-    Package
+    Package,
+    Star
 } from 'lucide-react';
 import { db, auth } from '../firebase/config';
 
@@ -57,6 +58,7 @@ import {
 } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import DriveImage from '../components/DriveImage';
+import { getPrimaryProductImage } from '../utils/productImageHelper';
 import HLSVideo from '../components/HLSVideo';
 import { checkoutWithRazorpay } from '../utils/razorpay';
 import OrderDetailsModal from '../components/OrderDetailsModal';
@@ -102,6 +104,19 @@ export default function AdminDashboard() {
 
     const { logout, user, role } = useAuth();
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [bestSellersOnly, setBestSellersOnly] = useState(false);
+    const [productCatFilter, setProductCatFilter] = useState('all');
+
+    const handleToggleBestSeller = async (product: any) => {
+        try {
+            await updateDoc(doc(db, 'products', product.id), {
+                isBestSeller: !product.isBestSeller,
+            });
+        } catch (err) {
+            console.error('Error toggling best seller:', err);
+            alert('Failed to update Best Seller status.');
+        }
+    };
     const [loading, setLoading] = useState(false);
 
     // Test Payment States
@@ -1436,6 +1451,12 @@ export default function AdminDashboard() {
 
     // Filtered Products
     const filteredProducts = products.filter(p => {
+        if (bestSellersOnly && !p.isBestSeller) return false;
+        if (productCatFilter !== 'all') {
+            const pCat = p.categoryId || p.category_id || '';
+            const pCats: string[] = Array.isArray(p.category_ids) ? p.category_ids : [];
+            if (pCat !== productCatFilter && !pCats.includes(productCatFilter)) return false;
+        }
         const queryStr = searchQuery.toLowerCase().trim();
         return (
             (p.title || '').toLowerCase().includes(queryStr) ||
@@ -1465,6 +1486,7 @@ export default function AdminDashboard() {
                             { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
                             { id: 'orders', label: 'Orders & Payments', icon: CreditCard, count: orders.length, badge: orderCounts.cod_pending > 0 ? `${orderCounts.cod_pending} New` : undefined },
                             { id: 'products', label: 'Products', icon: ShoppingBag, count: stats.products },
+                            { id: 'bestSellers', label: 'Best Sellers', icon: Star, count: products.filter(p => p.isBestSeller).length },
                             { id: 'carts', label: 'Active Carts', icon: ShoppingCart, count: stats.carts },
                             { id: 'categories', label: 'Categories', icon: Grid, count: stats.categories },
                             { id: 'banners', label: 'Banners', icon: ImageIcon, count: stats.banners },
@@ -1514,6 +1536,7 @@ export default function AdminDashboard() {
                         <h1 className="text-2xl md:text-4xl font-serif mb-1 md:mb-2 text-charcoal">
                             {activeTab === 'dashboard' && 'Portfolio Overview'}
                             {activeTab === 'products' && 'Product Master'}
+                            {activeTab === 'bestSellers' && 'Home Best Sellers'}
                             {activeTab === 'categories' && 'Global Categories'}
                             {activeTab === 'banners' && 'Visual Banners'}
                             {activeTab === 'carts' && 'Active Shopping Carts'}
@@ -1622,6 +1645,53 @@ export default function AdminDashboard() {
                     {/* Dashboard Tab */}
                     {activeTab === 'dashboard' && (
                         <div className="space-y-8">
+                            {/* Quick Actions Bar */}
+                            <div className="flex flex-wrap items-center gap-3 bg-white border border-gold/15 p-4 rounded-[24px] shadow-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => { setActiveTab('products'); setEditingProduct({ title: '', price: 0, images: [], category_ids: [], showRating: true, codAvailable: false }); }}
+                                    className="px-4 py-2.5 bg-[#0a0a0a] hover:bg-[#c2410c] text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <Plus size={15} /> Add Product
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('bestSellers')}
+                                    className="px-4 py-2.5 bg-[#f5f5f5] hover:bg-[#e6e6e6] text-[#0a0a0a] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <Star size={15} className="text-[#c2410c]" /> Manage Best Sellers
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('orders')}
+                                    className="px-4 py-2.5 bg-[#f5f5f5] hover:bg-[#e6e6e6] text-[#0a0a0a] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <CreditCard size={15} /> Check Orders ({orders.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('categories')}
+                                    className="px-4 py-2.5 bg-[#f5f5f5] hover:bg-[#e6e6e6] text-[#0a0a0a] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <Grid size={15} /> Categories ({categories.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('settings')}
+                                    className="px-4 py-2.5 bg-[#f5f5f5] hover:bg-[#e6e6e6] text-[#0a0a0a] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <Bell size={15} /> Store Settings
+                                </button>
+                                <a
+                                    href="/"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="ml-auto px-4 py-2.5 border border-[#e6e6e6] hover:border-[#0a0a0a] text-[#0a0a0a] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+                                >
+                                    View Storefront ↗
+                                </a>
+                            </div>
+
                             {/* KPI Stat Cards (Clickable) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 md:gap-5">
                                 <div className="bg-gradient-to-br from-gold/15 via-white to-amber-50/40 border border-gold/30 p-5 rounded-[24px] shadow-sm flex flex-col justify-between">
@@ -1885,18 +1955,113 @@ export default function AdminDashboard() {
                     )}
 
                     {/* Products Tab */}
+                    {activeTab === 'bestSellers' && (
+                        <div className="space-y-6">
+                            <div className="bg-white border border-gold/10 rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="font-bold text-lg text-charcoal">
+                                        Select Home Page Best Sellers ({products.filter((p) => p.isBestSeller).length} Selected)
+                                    </h2>
+                                    <p className="text-xs text-charcoal/50 mt-0.5">
+                                        Click any product card below to add or remove it from the Best Sellers section on the Home page.
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-3 bg-zinc-50 border border-gold/10 rounded-xl px-4 py-2.5 sm:w-72">
+                                    <Search className="text-gold/50" size={16} />
+                                    <input
+                                        type="text"
+                                        placeholder="Search products..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="w-full bg-transparent outline-none text-charcoal text-sm"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                                {products
+                                    .filter((p) => {
+                                        const q = searchQuery.toLowerCase().trim();
+                                        return !q || (p.title || '').toLowerCase().includes(q);
+                                    })
+                                    .map((p) => (
+                                        <div
+                                            key={p.id}
+                                            onClick={() => handleToggleBestSeller(p)}
+                                            className={`bg-white rounded-2xl overflow-hidden border-2 cursor-pointer transition-all flex flex-col ${
+                                                p.isBestSeller
+                                                    ? 'border-[#ff6900] shadow-md'
+                                                    : 'border-gold/10 hover:border-charcoal/30'
+                                            }`}
+                                        >
+                                            <div className="relative aspect-[4/5] bg-zinc-100">
+                                                {getPrimaryProductImage(p) && (
+                                                    <DriveImage
+                                                        src={getPrimaryProductImage(p)}
+                                                        alt={p.title || ''}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                )}
+                                                <span
+                                                    className={`absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                                                        p.isBestSeller
+                                                            ? 'bg-[#ff6900] text-white'
+                                                            : 'bg-black/60 text-white'
+                                                    }`}
+                                                >
+                                                    <Star size={11} className={p.isBestSeller ? 'fill-white' : ''} />
+                                                    {p.isBestSeller ? 'Selected' : 'Select'}
+                                                </span>
+                                            </div>
+                                            <div className="p-3">
+                                                <h4 className="font-bold text-xs text-charcoal line-clamp-1">{p.title}</h4>
+                                                <p className="text-[11px] text-charcoal/50 mt-0.5">
+                                                    ₹{(p.price || getStartingPrice(p) || 0).toLocaleString()}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                            </div>
+                        </div>
+                    )}
+
                     {activeTab === 'products' && (
                         <div className="space-y-6">
-                            {/* Search bar */}
-                            <div className="flex items-center gap-4 bg-white border border-gold/10 rounded-2xl p-4 shadow-xs">
-                                <Search className="text-gold/40" size={20} />
-                                <input
-                                    type="text"
-                                    placeholder="Search catalog by title, material, concentration..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full bg-transparent outline-none text-charcoal text-sm"
-                                />
+                            {/* Search bar + Best Sellers Filter */}
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <div className="flex-1 flex items-center gap-4 bg-white border border-gold/10 rounded-2xl p-4 shadow-xs">
+                                    <Search className="text-gold/40" size={20} />
+                                    <input
+                                        type="text"
+                                        placeholder="Search catalog by title, material, concentration..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="w-full bg-transparent outline-none text-charcoal text-sm"
+                                    />
+                                </div>
+                                <select
+                                    aria-label="Filter by category"
+                                    value={productCatFilter}
+                                    onChange={(e) => setProductCatFilter(e.target.value)}
+                                    className="px-4 py-4 bg-white border border-gold/15 rounded-2xl text-xs font-bold text-charcoal outline-none cursor-pointer"
+                                >
+                                    <option value="all">All Categories</option>
+                                    {categories.map((c) => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    onClick={() => setBestSellersOnly((v) => !v)}
+                                    className={`px-5 py-4 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border cursor-pointer transition-all ${
+                                        bestSellersOnly
+                                            ? 'bg-[#ff6900] text-white border-[#ff6900]'
+                                            : 'bg-white text-charcoal border-gold/15 hover:border-charcoal'
+                                    }`}
+                                >
+                                    <Star size={16} className={bestSellersOnly ? 'fill-white' : ''} />
+                                    <span>Best Sellers ({products.filter((p) => p.isBestSeller).length})</span>
+                                </button>
                             </div>
 
                             {/* Product List Table */}
@@ -1926,9 +2091,9 @@ export default function AdminDashboard() {
                                                     </td>
                                                     <td className="px-8 py-5">
                                                         <div className="flex items-center gap-4">
-                                                            {p.images?.[0] && (
+                                                            {getPrimaryProductImage(p) && (
                                                                 <div className="w-14 h-14 bg-zinc-50 border border-gold/10 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center">
-                                                                    <DriveImage src={p.images[0]} className="w-full h-full object-cover" alt="" />
+                                                                    <DriveImage src={getPrimaryProductImage(p)} className="w-full h-full object-cover" alt="" />
                                                                 </div>
                                                             )}
                                                             <div>
@@ -1959,6 +2124,18 @@ export default function AdminDashboard() {
                                                     </td>
                                                     <td className="px-8 py-5 text-right whitespace-nowrap">
                                                         <div className="flex justify-end gap-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleToggleBestSeller(p)}
+                                                                title={p.isBestSeller ? 'Remove from Best Sellers' : 'Add to Best Sellers'}
+                                                                className={`p-3 rounded-xl transition-all cursor-pointer ${
+                                                                    p.isBestSeller
+                                                                        ? 'bg-[#ff6900]/15 text-[#ff6900]'
+                                                                        : 'text-charcoal/30 hover:text-[#ff6900] hover:bg-[#ff6900]/10'
+                                                                }`}
+                                                            >
+                                                                <Star size={16} className={p.isBestSeller ? 'fill-[#ff6900]' : ''} />
+                                                            </button>
                                                             <button onClick={() => setEditingProduct(p)} className="p-3 text-gold hover:bg-gold/10 rounded-xl transition-all"><Edit3 size={16} /></button>
                                                             <button onClick={() => handleDeleteProduct(p)} className="p-3 text-red-500 hover:bg-red-50 rounded-xl transition-all"><Trash2 size={16} /></button>
                                                         </div>

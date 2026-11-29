@@ -30,6 +30,7 @@ export default function WhatsAppBottomPopup({ onVisibilityChange }: WhatsAppBott
     const timer = setTimeout(() => {
       setIsVisible(true);
       onVisibilityChange?.(true);
+      window.dispatchEvent(new CustomEvent('aura-wa-popup', { detail: { visible: true } }));
     }, 600);
 
     return () => clearTimeout(timer);
@@ -40,6 +41,7 @@ export default function WhatsAppBottomPopup({ onVisibilityChange }: WhatsAppBott
     setIsVisible(false);
     setIsDismissed(true);
     onVisibilityChange?.(false);
+    window.dispatchEvent(new CustomEvent('aura-wa-popup', { detail: { visible: false } }));
   };
 
   const handleOpenWhatsApp = () => {

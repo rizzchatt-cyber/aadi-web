@@ -1,13 +1,28 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Instagram } from 'lucide-react';
 
 export default function SocialBubbles() {
+    const [popupVisible, setPopupVisible] = useState(false);
+
+    useEffect(() => {
+        const handler = (e: any) => {
+            setPopupVisible(Boolean(e?.detail?.visible));
+        };
+        window.addEventListener('aura-wa-popup', handler);
+        return () => window.removeEventListener('aura-wa-popup', handler);
+    }, []);
+
     const waMessage = encodeURIComponent("Hello! I'm interested in your products.");
     const whatsappLink = `https://wa.me/918653535303?text=${waMessage}`;
     const instagramLink = "https://instagram.com/aadityas.aura";
 
     return (
-        <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-40 flex flex-col gap-3">
+        <div
+            className={`fixed right-4 md:right-6 z-40 flex flex-col gap-3 transition-all duration-300 ${
+                popupVisible ? 'bottom-24 md:bottom-6' : 'bottom-5 md:bottom-6'
+            }`}
+        >
             {/* Instagram */}
             <motion.a
                 href={instagramLink}

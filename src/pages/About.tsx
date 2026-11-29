@@ -1,66 +1,104 @@
-import { motion } from 'motion/react';
-import { LazyImage } from '../components/LazyImage';
+import { Link } from 'react-router-dom';
+import { MapPin, ExternalLink } from 'lucide-react';
+import ProgressiveImage from '../components/ProgressiveImage';
 
 export default function About() {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="pt-32 pb-24 px-6"
-    >
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-6xl font-serif mb-6 text-charcoal">Our Story of Trust & Craftsmanship</h1>
-          <div className="w-24 h-1 bg-gold mx-auto shimmer" />
+    <div className="py-14 sm:py-20 px-5 bg-white">
+      <div className="max-w-[1140px] mx-auto">
+        <div className="text-center mb-12 sm:mb-16">
+          <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#c2410c] mb-3">
+            ABOUT THE FOUNDER
+          </p>
+          <h1 className="text-[clamp(28px,5vw,52px)] font-extrabold tracking-[-0.02em] text-[#0a0a0a] leading-tight">
+            Aaditya Soni
+          </h1>
+          <p className="text-[15px] sm:text-[17px] font-semibold text-[#525252] mt-2">
+            Founder – Aaditya’s Aura
+          </p>
+          <div className="w-16 h-1 bg-[#0a0a0a] mx-auto mt-5" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="space-y-6 text-charcoal/80 leading-relaxed"
-          >
-            <p className="text-xl font-serif text-gold italic">Transparency is our legacy.</p>
-            <p>
-              Aaditya’s Aura was founded on the principles of absolute transparency and unwavering trust.
-              In an industry where purity is paramount, we have made it our mission to provide only the
-              finest hallmarked Jewellery, premium Attar, and exquisite Perfume, ensuring that every customer
-              knows exactly what they are investing in.
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-14 items-center mb-20">
+          <div className="space-y-5 text-[#525252] text-[15px] sm:text-[16px] leading-relaxed">
+            <p className="text-[20px] font-extrabold text-[#0a0a0a] tracking-tight">
+              At just 21, I chose to create a legacy of my own.
             </p>
             <p>
-              Our showroom at premium Jewellery, Attar & Perfume, Aaditya’s Aura, Dalli road, Sankar Nagar, Bhanupratappur, Chhattisgarh 494669 is more than a retail space; it is a sanctuary of
-              authenticity. From our 22K gold collections to our exclusive 1G gold varieties, every piece
-              undergoes rigorous quality checks to meet the highest standards of craftsmanship.
+              Coming from a five-generation family with no history in the jewellery or fragrance industry, I became the first to step into this world with a vision to build something extraordinary.
             </p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="relative rounded-2xl overflow-hidden border border-gold/20 shadow-2xl aspect-square"
-          >
-            <LazyImage src="https://iili.io/qKjxw41.png" alt="Aaditya's Aura Craftsmanship" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gold/5" />
-          </motion.div>
+            <p>
+              Aaditya’s Aura is more than a brand — it’s a vision built on ambition, authenticity and excellence.
+            </p>
+            <p>
+              Specialising in Gold, Diamond, Silver, 1 Gram Gold Jewellery and Luxury Fragrance Customisation, we bring together exceptional variety, personalisation and quality under one roof.
+            </p>
+            <p>
+              Based in Bhanupratappur, Chhattisgarh, with delivery across India and worldwide.
+            </p>
+            <p className="font-semibold text-[#0a0a0a]">
+              My Vision: To transform Aaditya’s Aura into a globally recognised name synonymous with trust, luxury and excellence.
+            </p>
+            <div className="pt-2 border-t border-[#e6e6e6]">
+              <p className="text-[14px] font-bold uppercase tracking-[0.12em] text-[#c2410c]">
+                Five Generations. One New Vision. A Legacy in the Making.
+              </p>
+              <p className="text-[18px] font-extrabold text-[#0a0a0a] mt-1">
+                Adorn Your Aura.
+              </p>
+            </div>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Link
+                to="/collections"
+                className="inline-block bg-[#0a0a0a] hover:bg-[#c2410c] text-white font-bold text-[13px] tracking-[0.1em] uppercase px-7 py-3.5 rounded-full transition-colors"
+              >
+                Explore Collection
+              </Link>
+              <a
+                href="https://maps.google.com/?q=Dalli+Road+Sankar+Nagar+Bhanupratappur+Chhattisgarh+494669"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 bg-[#f5f5f5] hover:bg-[#e6e6e6] text-[#0a0a0a] font-bold text-[13px] tracking-[0.06em] uppercase px-6 py-3.5 rounded-full transition-colors"
+              >
+                <MapPin className="w-4 h-4 text-[#c2410c]" />
+                Visit Showroom
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="relative rounded-[16px] overflow-hidden border border-[#e6e6e6] shadow-xl aspect-[3/4] bg-[#f5f5f5]">
+            <ProgressiveImage
+              src="/collection-img/founder.webp"
+              lqipSrc="/collection-img/founder-lqip.webp"
+              alt="Aaditya Soni — Founder of Aaditya's Aura"
+              className="w-full h-full object-cover object-top"
+              priority={true}
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-          <div className="p-8 bg-luxury-cream/30 rounded-2xl border border-gold/10">
-            <h3 className="text-gold font-serif text-xl mb-4">Purity Guaranteed</h3>
-            <p className="text-sm text-charcoal/60">Every gram is accounted for with official hallmark certification.</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+          <div className="p-8 bg-[#f5f5f5] rounded-[16px] border border-[#e6e6e6]">
+            <h2 className="text-[#0a0a0a] font-extrabold text-[18px] mb-2.5">Purity Guaranteed</h2>
+            <p className="text-[14px] text-[#525252]">
+              Every gram is accounted for with official hallmark certification.
+            </p>
           </div>
-          <div className="p-8 bg-luxury-cream/30 rounded-2xl border border-gold/10">
-            <h3 className="text-gold font-serif text-xl mb-4">Transparent Pricing</h3>
-            <p className="text-sm text-charcoal/60">No hidden costs. We believe in honest business with every client.</p>
+          <div className="p-8 bg-[#f5f5f5] rounded-[16px] border border-[#e6e6e6]">
+            <h2 className="text-[#0a0a0a] font-extrabold text-[18px] mb-2.5">Transparent Pricing</h2>
+            <p className="text-[14px] text-[#525252]">
+              No hidden costs. We believe in honest business with every client.
+            </p>
           </div>
-          <div className="p-8 bg-luxury-cream/30 rounded-2xl border border-gold/10">
-            <h3 className="text-gold font-serif text-xl mb-4">Customer Commitment</h3>
-            <p className="text-sm text-charcoal/60">Your satisfaction and trust are the true measures of our success.</p>
+          <div className="p-8 bg-[#f5f5f5] rounded-[16px] border border-[#e6e6e6]">
+            <h2 className="text-[#0a0a0a] font-extrabold text-[18px] mb-2.5">Worldwide Delivery</h2>
+            <p className="text-[14px] text-[#525252]">
+              Based in Bhanupratappur, Chhattisgarh — delivering across India and worldwide.
+            </p>
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

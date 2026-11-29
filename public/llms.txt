@@ -1,0 +1,10 @@
+# Aaditya's Aura
+> Handcrafted Luxury Jewellery, Pure Attar & Perfumes
+
+## Key Pages
+- Home: /
+- Collections & Categories: /collections
+- Gallery: /gallery
+- About: /about
+- Contact: /contact
+- Sitemap: /sitemap.xml

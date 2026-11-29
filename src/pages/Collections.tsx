@@ -1,731 +1,493 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  Filter,
-  Star,
-  Search,
-  ChevronRight,
-  ChevronDown,
-  LayoutGrid,
-  Truck,
-  ShieldCheck,
-  Share2,
-  X
-} from 'lucide-react';
+import { useState, useEffect, useMemo, useRef, MouseEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { db } from '../firebase/config';
-import { collection, onSnapshot, query, orderBy, where, addDoc } from 'firebase/firestore';
-import CarouselBanner from '../components/CarouselBanner';
-import SearchBar from '../components/SearchBar';
-import { getOptimizedImageUrl } from '../utils/imageFormatter';
-import DriveImage from '../components/DriveImage';
-import { LazyImage } from '../components/LazyImage';
-import { useAuth } from '../context/AuthContext';
-import ShippingModal, { AddressData } from '../components/ShippingModal';
-import FragranceSelectionModal, { SelectedFragranceVariant } from '../components/FragranceSelectionModal';
-import { shareProductDirectly } from '../utils/shareUtils';
-import { checkoutWithRazorpay } from '../utils/razorpay';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import ProductCard from '../components/ProductCard';
+import ProgressiveImage from '../components/ProgressiveImage';
+import { getCategoryDisplayImages } from '../utils/collectionImages';
 import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
 
+const CAT_CACHE_KEY = 'aura_home_cats_v1';
+const COLL_PROD_CACHE_KEY = 'aura_collections_prods_v1';
+
 export default function Collections() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([{ id: 'all', name: 'All', imageUrl: 'https://iili.io/qfNn97R.jpg' }]);
-  const [banners, setBanners] = useState<any[]>([]);
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCat = searchParams.get('category') || 'all';
+  const initialQuery = searchParams.get('q') || '';
+
+  const [products, setProducts] = useState<any[]>(() => {
+    try {
+      const c = localStorage.getItem(COLL_PROD_CACHE_KEY);
+      return c ? JSON.parse(c) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [categories, setCategories] = useState<any[]>(() => {
+    try {
+      const c = localStorage.getItem(CAT_CACHE_KEY);
+      return c ? JSON.parse(c) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeCategory, setActiveCategory] = useState(initialCat);
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isFragranceModalOpen, setIsFragranceModalOpen] = useState(false);
-  const [selectedVariant, setSelectedVariant] = useState<SelectedFragranceVariant | null>(null);
-  const [isShippingOpen, setIsShippingOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [sortBy, setSortBy] = useState('featured');
+  const [visibleCount, setVisibleCount] = useState(24);
+  const [loading, setLoading] = useState(() => products.length === 0);
+  const [loadingCats, setLoadingCats] = useState(() => categories.length === 0);
+  const [catScrollPct, setCatScrollPct] = useState(0);
+  const catScrollRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
-  const handleOpenShare = (prod: any) => {
-    shareProductDirectly(prod);
+  const scrollCats = (dir: -1 | 1) => {
+    if (!catScrollRef.current) return;
+    catScrollRef.current.scrollBy({ left: dir * 280, behavior: 'smooth' });
   };
-  const [orderSuccessId, setOrderSuccessId] = useState<string | null>(null);
 
-  // Derived category lists
-  const allDbCats = categories.filter(c => c.id !== 'all');
-  const topLevelCats = categories.filter(c => c.id === 'all' || !c.parentId || c.parentId === "");
-  const subCats = allDbCats.filter(c => c.parentId && c.parentId === activeCategory && c.parentId !== "");
+  const handleCatScroll = () => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setCatScrollPct(max > 0 ? Math.min(100, Math.max(0, (el.scrollLeft / max) * 100)) : 0);
+  };
+
+  const onCatMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    dragState.current = { active: true, startX: e.pageX, scrollLeft: el.scrollLeft, moved: false };
+  };
+
+  const onCatMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el || !dragState.current.active) return;
+    const dx = e.pageX - dragState.current.startX;
+    if (Math.abs(dx) > 6) dragState.current.moved = true;
+    el.scrollLeft = dragState.current.scrollLeft - dx;
+  };
+
+  const onCatMouseUp = () => {
+    dragState.current.active = false;
+  };
 
   useEffect(() => {
-    // Real-time Products
+    setActiveCategory(searchParams.get('category') || 'all');
+    setSearchQuery(searchParams.get('q') || '');
+    setActiveSubCategory(null);
+    setVisibleCount(24);
+  }, [searchParams]);
+
+  useEffect(() => {
     const unsubProducts = onSnapshot(
-      query(collection(db, "products"), orderBy("createdAt", "desc")),
+      query(collection(db, 'products'), orderBy('createdAt', 'desc')),
       (snap) => {
-        setProducts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setProducts(list);
         setLoading(false);
+        try {
+          localStorage.setItem(COLL_PROD_CACHE_KEY, JSON.stringify(list));
+        } catch {
+          // ignore
+        }
       },
-      (err: any) => {
-        console.error("Products subscription error:", err);
-        setError(err.message);
+      (err) => {
+        console.error('Collections products error:', err);
         setLoading(false);
       }
     );
 
-    // Real-time Categories
     const unsubCategories = onSnapshot(
-      collection(db, "categories"),
+      collection(db, 'categories'),
       (snap) => {
-        const cats = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setCategories([{ id: 'all', name: 'All', imageUrl: 'https://iili.io/qfNn97R.jpg' }, ...cats]);
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setCategories(list);
+        setLoadingCats(false);
+        try {
+          localStorage.setItem(CAT_CACHE_KEY, JSON.stringify(list));
+        } catch {
+          // ignore
+        }
       },
-      (err: any) => {
-        console.error("Categories subscription error:", err);
-        setError(err.message);
-      }
-    );
-
-    // Real-time Banners
-    const unsubBanners = onSnapshot(
-      query(collection(db, "banners"), where("position", "==", "collections")),
-      (snap) => {
-        setBanners(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      },
-      (err: any) => {
-        console.error("Banners subscription error:", err);
-        setError(err.message);
+      (err) => {
+        console.error('Collections categories error:', err);
+        setLoadingCats(false);
       }
     );
 
     return () => {
-      unsubProducts?.();
-      unsubCategories?.();
-      unsubBanners?.();
+      unsubProducts();
+      unsubCategories();
     };
   }, []);
 
-  const handleShopNow = (product: any) => {
-    setSelectedProduct(product);
-    if (isFragranceProduct(product)) {
-      setIsFragranceModalOpen(true);
-    } else {
-      setSelectedVariant(null);
-      setIsShippingOpen(true);
+  const topLevelCats = useMemo(() => {
+    const raw = categories.filter((c) => !c.parentId || c.parentId === '');
+    const hasDiamond = raw.some((c) => /diamond|dimond/i.test(c.name || ''));
+    return hasDiamond
+      ? raw
+      : [...raw, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+  }, [categories]);
+
+  const subCats = useMemo(
+    () =>
+      activeCategory === 'all'
+        ? []
+        : categories.filter((c) => c.parentId === activeCategory),
+    [categories, activeCategory]
+  );
+
+  const catNameById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories]
+  );
+
+  const getEffectivePrice = (p: any) => {
+    if (isFragranceProduct(p)) {
+      return Number(getFragrancePricing(p)?.overallMinPrice ?? p.price ?? 0);
     }
-  };
-
-  const handleProceedFromFragranceModal = (variant: SelectedFragranceVariant) => {
-    setSelectedVariant(variant);
-    setIsFragranceModalOpen(false);
-    setIsShippingOpen(true);
-  };
-
-  const handleShippingSubmit = async (addressData: AddressData) => {
-    if (!selectedProduct) return;
-    setIsSubmitting(true);
-
-    const emailToSave = addressData.email || user?.email || "guest@aadityaaura.com";
-    const basePrice = selectedVariant ? selectedVariant.price : (selectedProduct.price || 0);
-    const isFragrance = isFragranceProduct(selectedProduct);
-    const codFee = (addressData.paymentMethod === 'cod')
-      ? (selectedProduct?.codPrice ? Math.max(0, selectedProduct.codPrice - basePrice) : (isFragrance ? 50 : 0))
-      : 0;
-    const finalPrice = (addressData.paymentMethod === 'cod' && selectedProduct?.codPrice) ? selectedProduct.codPrice : (basePrice + codFee);
-    const itemTitle = selectedVariant 
-      ? `${selectedProduct.title} (${selectedVariant.type} • ${selectedVariant.size})`
-      : selectedProduct.title;
-
-    if (addressData.paymentMethod === 'cod') {
-      const codPaymentId = `COD_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      try {
-        const orderRef = await addDoc(collection(db, "orders"), {
-          userId: user?.uid || "guest",
-          userEmail: emailToSave,
-          userName: addressData.fullName,
-          userPhone: addressData.phone,
-          paymentId: codPaymentId,
-          paymentMethod: 'cod',
-          shippingAddress: addressData,
-          selectedVariant: selectedVariant || null,
-          items: [
-            {
-              productId: selectedProduct.id,
-              productTitle: itemTitle,
-              price: finalPrice,
-              imageUrl: selectedProduct.images?.[0] || '',
-              quantity: 1,
-              type: selectedVariant ? selectedVariant.type : null,
-              size: selectedVariant ? selectedVariant.size : null,
-              sizeLabel: selectedVariant ? selectedVariant.sizeLabel : null,
-              selectedVariant: selectedVariant || null
-            }
-          ],
-          totalAmount: finalPrice,
-          status: 'cod_pending',
-          createdAt: new Date().toISOString()
-        });
-        setOrderSuccessId(orderRef.id);
-      } catch (err: any) {
-        console.error("Error saving COD order:", err);
-        alert(`Error placing order: ${err.message}`);
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else if (addressData.paymentMethod === 'upi') {
-      const upiPaymentId = `UPI_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      try {
-        const orderRef = await addDoc(collection(db, "orders"), {
-          userId: user?.uid || "guest",
-          userEmail: emailToSave,
-          userName: addressData.fullName,
-          userPhone: addressData.phone,
-          paymentId: upiPaymentId,
-          paymentMethod: 'upi',
-          shippingAddress: addressData,
-          selectedVariant: selectedVariant || null,
-          items: [
-            {
-              productId: selectedProduct.id,
-              productTitle: itemTitle,
-              price: finalPrice,
-              imageUrl: selectedProduct.images?.[0] || '',
-              quantity: 1,
-              type: selectedVariant ? selectedVariant.type : null,
-              size: selectedVariant ? selectedVariant.size : null,
-              sizeLabel: selectedVariant ? selectedVariant.sizeLabel : null,
-              selectedVariant: selectedVariant || null
-            }
-          ],
-          totalAmount: finalPrice,
-          status: 'upi_pending',
-          createdAt: new Date().toISOString()
-        });
-        setOrderSuccessId(orderRef.id);
-      } catch (err: any) {
-        console.error("Error saving UPI order:", err);
-        alert(`Error placing order: ${err.message}`);
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else {
-      checkoutWithRazorpay({
-        amount: finalPrice,
-        description: itemTitle,
-        userName: addressData.fullName,
-        userEmail: emailToSave,
-        userPhone: addressData.phone,
-        onSuccess: async (paymentId) => {
-          try {
-            const orderRef = await addDoc(collection(db, "orders"), {
-              userId: user?.uid || "guest",
-              userEmail: emailToSave,
-              userName: addressData.fullName,
-              userPhone: addressData.phone,
-              paymentId: paymentId,
-              paymentMethod: 'online',
-              shippingAddress: addressData,
-              selectedVariant: selectedVariant || null,
-              items: [
-                {
-                  productId: selectedProduct.id,
-                  productTitle: itemTitle,
-                  price: finalPrice,
-                  imageUrl: selectedProduct.images?.[0] || '',
-                  quantity: 1,
-                  type: selectedVariant ? selectedVariant.type : null,
-                  size: selectedVariant ? selectedVariant.size : null,
-                  sizeLabel: selectedVariant ? selectedVariant.sizeLabel : null,
-                  selectedVariant: selectedVariant || null
-                }
-              ],
-              totalAmount: finalPrice,
-              status: 'paid',
-              createdAt: new Date().toISOString()
-            });
-            setOrderSuccessId(orderRef.id);
-          } catch (err) {
-            console.error("Error saving order:", err);
-            alert(`Payment successful (ID: ${paymentId}), but recording order failed. Please contact customer support.`);
-          } finally {
-            setIsSubmitting(false);
-          }
-        },
-        onDismiss: () => {
-          setIsSubmitting(false);
-        }
-      });
-    }
+    return Number(p.price || 0);
   };
 
   const filteredProducts = useMemo(() => {
-    let result = products;
+    let list = [...products];
 
-    // Category Filter
     if (activeCategory !== 'all') {
-      if (activeSubCategory) {
-        // Filter to specific subcategory
-        result = result.filter(p => {
-          const cats = p.category_ids || (p.category_id ? [p.category_id] : []);
-          return cats.includes(activeSubCategory);
-        });
-      } else {
-        // If the selected category has subcategories, show products from all of them + the parent itself
-        const childIds = allDbCats.filter(c => c.parentId === activeCategory).map(c => c.id);
-        if (childIds.length > 0) {
-          result = result.filter(p => {
-            const cats = p.category_ids || (p.category_id ? [p.category_id] : []);
-            return cats.includes(activeCategory) || cats.some((id: string) => childIds.includes(id));
-          });
-        } else {
-          result = result.filter(p => {
-            const cats = p.category_ids || (p.category_id ? [p.category_id] : []);
-            return cats.includes(activeCategory);
-          });
+      const childIds = categories
+        .filter((c) => c.parentId === activeCategory || c.parent_id === activeCategory)
+        .map((c) => c.id);
+
+      list = list.filter((p) => {
+        if (activeCategory === 'diamond') {
+          const text = `${p.title || ''} ${p.description || ''} ${p.material || ''} ${p.categoryName || ''}`.toLowerCase();
+          if (text.includes('diamond') || text.includes('dimond')) return true;
         }
-      }
-    }
+        const pCat = p.categoryId || p.category_id || '';
+        const pSub = p.subCategoryId || p.sub_category_id || '';
+        const pCats: string[] = Array.isArray(p.category_ids) ? p.category_ids : [];
 
-    // Search Filter
-    if (searchQuery) {
-      const queryStr = searchQuery.toLowerCase();
-      result = result.filter(p => {
-        const cats = p.category_ids || (p.category_id ? [p.category_id] : []);
-        const matchesCategory = cats.some((id: string) => categories.find(c => c.id === id)?.name.toLowerCase().includes(queryStr));
-        return p.title.toLowerCase().includes(queryStr) || matchesCategory;
+        if (activeSubCategory) {
+          return (
+            pCat === activeSubCategory ||
+            pSub === activeSubCategory ||
+            pCats.includes(activeSubCategory)
+          );
+        }
+        return (
+          pCat === activeCategory ||
+          pSub === activeCategory ||
+          childIds.includes(pCat) ||
+          pCats.includes(activeCategory) ||
+          childIds.some((cid) => pCats.includes(cid))
+        );
       });
     }
 
-    // Sort Logic
-    if (sortBy === 'price-low') {
-      result = [...result].sort((a, b) => (a.price || 0) - (b.price || 0));
-    } else if (sortBy === 'price-high') {
-      result = [...result].sort((a, b) => (b.price || 0) - (a.price || 0));
-    } else if (sortBy === 'newest') {
-      result = [...result].sort((a, b) => {
-        const getTime = (val: any) => {
-          if (!val) return 0;
-          if (typeof val?.toMillis === 'function') return val.toMillis();
-          if (typeof val?.toDate === 'function') return val.toDate().getTime();
-          if (typeof val?.seconds === 'number') return val.seconds * 1000;
-          const t = new Date(val).getTime();
-          return isNaN(t) ? 0 : t;
-        };
-        return getTime(b.createdAt) - getTime(a.createdAt);
-      });
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (p) =>
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q) ||
+          (catNameById.get(p.categoryId || p.category_id) || '').toLowerCase().includes(q)
+      );
     }
 
-    return result;
-  }, [products, activeCategory, activeSubCategory, searchQuery, sortBy, categories, allDbCats]);
+    if (sortBy === 'low') {
+      list.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+    } else if (sortBy === 'high') {
+      list.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+    }
+
+    return list;
+  }, [products, categories, activeCategory, activeSubCategory, searchQuery, sortBy, catNameById]);
+
+  const activeTitle =
+    activeCategory === 'all'
+      ? 'All Products'
+      : catNameById.get(activeCategory) || 'Collection';
+
+  const handleCategorySelect = (catId: string) => {
+    setActiveCategory(catId);
+    setActiveSubCategory(null);
+    setVisibleCount(24);
+    const next = new URLSearchParams(searchParams);
+    if (catId === 'all') next.delete('category');
+    else next.set('category', catId);
+    setSearchParams(next);
+  };
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= filteredProducts.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(filteredProducts.length, c + 24));
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visibleCount, filteredProducts.length]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-      className="pt-[72px] min-h-[100dvh] bg-[#F8F9FA]"
-    >
-      {/* Premium Search Section */}
-      <div className="relative z-50 mb-12 px-6 pt-8">
-        <SearchBar
-          onSearch={setSearchQuery}
-          onFilterChange={() => { }} // Category filtering is handled by the visual selector below
-          onSortChange={setSortBy}
-          suggestions={filteredProducts}
-          categories={categories}
-        />
+    <div className="pb-16">
+      {/* Breadcrumb */}
+      <nav className="text-[13px] text-[#6b6b6b] py-4 px-5 max-w-[1280px] mx-auto">
+        <Link to="/" className="hover:text-[#ff6900]">
+          Home
+        </Link>{' '}
+        / <span className="text-[#0a0a0a] font-medium">{activeTitle}</span>
+      </nav>
+
+      {/* Collection Header */}
+      <div className="max-w-[1280px] mx-auto mb-4 px-5">
+        <h1 className="text-[clamp(28px,5vw,52px)] font-extrabold tracking-[-0.01em] text-[#0a0a0a]">
+          {activeTitle}
+        </h1>
+        <p className="text-[#6b6b6b] mt-1.5 text-[15px]">
+          {loading ? 'Loading collection...' : `${filteredProducts.length} products`}
+          {searchQuery ? ` · matching “${searchQuery}”` : ''}
+        </p>
       </div>
 
-      <div className="w-full">
-        {/* Banner Carousel */}
-        <section className="mt-4 min-h-[200px] md:min-h-[400px]">
-          <AnimatePresence mode="wait">
-            {banners.length > 0 ? (
-              <motion.div
-                key="banner-content"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-xl overflow-hidden shadow-lg"
-              >
-                <CarouselBanner banners={banners} />
-              </motion.div>
-            ) : (
-              <div key="banner-skeleton" className="w-full aspect-[21/9] md:aspect-[3/1] bg-gold/5 rounded-xl animate-pulse flex items-center justify-center">
-                <div className="w-20 h-2 bg-gold/10 rounded-full" />
-              </div>
-            )}
-          </AnimatePresence>
-        </section>
+      {/* Big Category Scroller — Edge-to-Edge, Close & Big Like Home Page */}
+      <div className="mb-6 flex flex-col gap-4">
+        <div className="relative bg-[#e6e6e6]">
+          <button
+            type="button"
+            onClick={() => scrollCats(-1)}
+            aria-label="Scroll categories left"
+            className="flex items-center justify-center absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#0a0a0a] shadow-md cursor-pointer border-0"
+          >
+            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollCats(1)}
+            aria-label="Scroll categories right"
+            className="flex items-center justify-center absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#0a0a0a] shadow-md cursor-pointer border-0"
+          >
+            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
 
-        {/* Visual Category Selector */}
-        <section className="border-b border-gold/10 bg-white shadow-sm mb-8">
-          {/* Top-Level Categories */}
-          <div className="py-8 md:py-12 px-4">
-            <div className="flex gap-4 md:gap-8 overflow-x-auto hide-scrollbar pt-4 pb-4 snap-x snap-mandatory justify-start md:justify-center">
-              {topLevelCats.length > 1 ? (
-                topLevelCats.map((cat, idx) => {
-                  const hasSubs = allDbCats.some(c => c.parentId === cat.id);
-                  return (
-                    <motion.button
-                      key={cat.id}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: idx * 0.03, ease: [0.16, 1, 0.3, 1] }}
-                      onClick={() => { setActiveCategory(cat.id); setActiveSubCategory(null); }}
-                      className="flex flex-col items-center gap-4 flex-shrink-0 group snap-center w-24 md:w-32 transform-gpu"
-                    >
-                      <div className={`w-20 h-20 md:w-24 md:h-24 rounded-2xl p-1 transition-all duration-300 ${activeCategory === cat.id ? 'bg-gold shadow-xl shadow-gold/20 -translate-y-2' : 'bg-transparent hover:bg-gold/10 hover:-translate-y-1'}`}>
-                        <div className="w-full h-full rounded-2xl overflow-hidden bg-[#Fdfbf7] border border-gold/10">
-                          {cat.imageUrl ? (
-                            <LazyImage src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-gold/30 group-hover:text-gold/60 transition-colors">
-                              <LayoutGrid size={24} />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <span className={`text-[10px] md:text-xs font-bold uppercase tracking-widest text-center transition-colors flex items-center gap-1 ${activeCategory === cat.id ? 'text-gold' : 'text-charcoal/60 group-hover:text-gold'}`}>
-                        {cat.name}
-                      </span>
-                    </motion.button>
-                  );
-                })
-              ) : (
-                [...Array(5)].map((_, i) => (
-                  <div key={`cat-skel-${i}`} className="flex flex-col items-center gap-4 flex-shrink-0 w-20 md:w-24 animate-pulse">
-                    <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-gold/5 border border-gold/10" />
-                    <div className="w-12 h-2 bg-gold/5 rounded-full" />
-                  </div>
-                ))
+          <div
+            ref={catScrollRef}
+            onScroll={handleCatScroll}
+            onMouseDown={onCatMouseDown}
+            onMouseMove={onCatMouseMove}
+            onMouseUp={onCatMouseUp}
+            onMouseLeave={onCatMouseUp}
+            className="flex gap-[2px] overflow-x-auto snap-x snap-mandatory no-scrollbar cursor-grab active:cursor-grabbing select-none"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (!dragState.current.moved) handleCategorySelect('all');
+              }}
+              className="group relative overflow-hidden w-[66vw] sm:w-[240px] md:w-[260px] lg:w-[280px] shrink-0 snap-start aspect-[4/5] bg-[#f5f5f5] cursor-pointer border-0 p-0 text-left select-none"
+            >
+              <div className="absolute inset-0">
+                <ProgressiveImage
+                  src="/collection-img/all-collection.webp"
+                  lqipSrc="/collection-img/all-collection-lqip.webp"
+                  alt="All Products"
+                  className="w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
+              {activeCategory === 'all' && (
+                <span className="absolute top-3 left-3 z-10 bg-[#ff6900] text-white text-[10px] font-extrabold tracking-[0.12em] uppercase px-2.5 py-1 rounded-full">
+                  Active
+                </span>
               )}
-            </div>
-          </div>
-
-          {/* Subcategory Row */}
-          <AnimatePresence>
-            {subCats.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-hidden border-t border-gold/10"
-              >
-                <div className="flex gap-3 overflow-x-auto hide-scrollbar px-6 py-4 justify-start md:justify-center">
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    onClick={() => setActiveSubCategory(null)}
-                    className={`flex-shrink-0 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all border ${!activeSubCategory
-                      ? 'bg-gold text-white border-gold shadow-md shadow-gold/20'
-                      : 'border-gold/20 text-charcoal/50 hover:border-gold/40 hover:text-gold'
-                      }`}
-                  >
-                    All
-                  </motion.button>
-                  {subCats.map((sub, idx) => (
-                    <motion.button
-                      key={sub.id}
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: idx * 0.05 }}
-                      onClick={() => setActiveSubCategory(sub.id)}
-                      className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all border ${activeSubCategory === sub.id
-                        ? 'bg-gold text-white border-gold shadow-md shadow-gold/20'
-                        : 'border-gold/20 text-charcoal/50 hover:border-gold/40 hover:text-gold'
-                        }`}
-                    >
-                      {sub.imageUrl && (
-                        <LazyImage src={sub.imageUrl} alt={sub.name} className="w-5 h-5 rounded-full object-cover border border-white/30" />
-                      )}
-                      {sub.name}
-                    </motion.button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
-
-        {/* Product Count & Grid */}
-        <main className="px-4 py-8 transform-gpu">
-          <div className="flex items-center justify-between mb-8 px-1">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gold/10 rounded-xl text-gold">
-                <LayoutGrid size={20} />
+              <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 flex items-end justify-between gap-2">
+                <span className="text-white font-bold text-[13px] sm:text-[15px] tracking-[0.08em] uppercase leading-snug drop-shadow">
+                  All Products
+                </span>
+                <span className="text-white/85 text-[14px] group-hover:translate-x-1 transition-transform shrink-0">
+                  →
+                </span>
               </div>
-              <h2 className="text-xl md:text-2xl font-serif text-charcoal">
-                {activeCategory === 'all' ? 'The Aura Collection' : categories.find(c => c.id === activeCategory)?.name}
-              </h2>
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-charcoal/30 bg-gold/5 px-4 py-2 rounded-full border border-gold/5">
-              {filteredProducts.length} Piece{filteredProducts.length !== 1 ? 's' : ''} Discovered
-            </span>
-          </div>
+            </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
-            <AnimatePresence mode="sync">
-              {loading ? (
-                // Loading Skeletons
-                [...Array(8)].map((_, i) => (
-                  <div key={`skeleton-${i}`} className="bg-white rounded-[32px] overflow-hidden shadow-sm border border-gold/5 flex flex-col animate-pulse">
-                    <div className="aspect-square bg-gold/5" />
-                    <div className="p-6 space-y-4">
-                      <div className="h-4 bg-gold/5 rounded-full w-3/4" />
-                      <div className="h-6 bg-gold/5 rounded-full w-1/2" />
-                      <div className="h-12 bg-gold/5 rounded-2xl" />
-                    </div>
-                  </div>
+            {loadingCats && topLevelCats.length === 0
+              ? [...Array(5)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-[66vw] sm:w-[240px] md:w-[260px] lg:w-[280px] shrink-0 aspect-[4/5] animate-shimmer"
+                  />
                 ))
-              ) : (
-                filteredProducts.map((product, idx) => {
-                  const isFragrance = isFragranceProduct(product);
-                  const fragrancePricing = isFragrance ? getFragrancePricing(product) : null;
-
-                  return (
-                    <motion.div
-                      key={product.id}
-                      initial={{ opacity: 0, y: 24 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.4, delay: (idx % 4) * 0.07, ease: [0.16, 1, 0.3, 1] }}
-                      className="product-card bg-white rounded-[24px] md:rounded-[32px] overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-gold/10 hover:-translate-y-1.5 hover:scale-[1.01] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col group relative cursor-pointer transform-gpu"
-                      onClick={() => navigate(`/product/${product.id}`)}
-                    >
-                      <div className="relative aspect-square overflow-hidden bg-luxury-white">
-                        <DriveImage
-                          src={product.images?.[0]}
-                          alt={product.title}
-                          priority={idx < 4}
-                          className="w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700"
-                        />
-
-                        {/* Interactive Badges */}
-                        <div className="absolute top-4 left-4 flex flex-col gap-2">
-                          {isFragrance && fragrancePricing ? (
-                            <div className="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-xl shadow-lg">
-                              {fragrancePricing.overallMaxDiscount}% OFF
-                            </div>
-                          ) : product.discount > 0 ? (
-                            <div className="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-xl shadow-lg">
-                              {product.discount}% OFF
-                            </div>
-                          ) : null}
-                          <div className="bg-gold/10 text-gold border border-gold/20 text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg shadow-xs w-fit">
-                            Free Delivery
-                          </div>
-                        </div>
-
-                        {/* Share Button overlay */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenShare(product);
-                          }}
-                          className="absolute top-4 right-4 z-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-gold/20 flex items-center justify-center text-charcoal/70 hover:text-gold hover:bg-white transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 cursor-pointer active:scale-90"
-                          aria-label="Share product"
-                          title="Share product"
-                        >
-                          <Share2 size={15} />
-                        </button>
-                      </div>
-
-                      <div className="p-6 flex-grow flex flex-col">
-                        <div className="flex justify-between items-start gap-2 mb-3">
-                          <h3 className="text-charcoal text-xs md:text-sm font-bold font-serif line-clamp-2 leading-tight min-h-[32px] md:min-h-[40px] group-hover:text-gold transition-colors">
-                            {product.title}
-                          </h3>
-                        </div>
-
-                        <div className="mt-auto">
-                          <div className="flex flex-col justify-between mb-3 md:mb-4">
-                            <div className="flex flex-col justify-center">
-                              {isFragrance && fragrancePricing ? (
-                                <div className="flex flex-col gap-1 text-left">
-                                  {/* Attar Starting */}
-                                  <div className="flex items-baseline gap-1.5 flex-wrap">
-                                    <span className="font-bold text-gold uppercase tracking-wider text-[11px] md:text-xs">Attar</span>
-                                    <span className="font-serif font-extrabold text-charcoal text-sm md:text-base">₹{fragrancePricing.attar.minPrice}</span>
-                                    <span className="text-xs text-charcoal/40 line-through">₹{fragrancePricing.attar.minMrp}</span>
-                                    <span className="text-xs font-bold text-red-500">({fragrancePricing.attar.maxDiscount}% OFF)</span>
-                                  </div>
-                                  {/* Perfume Starting */}
-                                  <div className="flex items-baseline gap-1.5 flex-wrap">
-                                    <span className="font-bold text-gold uppercase tracking-wider text-[11px] md:text-xs">Perfume</span>
-                                    <span className="font-serif font-extrabold text-charcoal text-sm md:text-base">₹{fragrancePricing.perfume.minPrice}</span>
-                                    <span className="text-xs text-charcoal/40 line-through">₹{fragrancePricing.perfume.minMrp}</span>
-                                    <span className="text-xs font-bold text-red-500">({fragrancePricing.perfume.maxDiscount}% OFF)</span>
-                                  </div>
-                                </div>
-                              ) : product.priceOnRequest ? (
-                                <div className="flex items-baseline gap-2">
-                                  <span className="text-sm md:text-base font-serif font-bold text-gold">Price on Request</span>
-                                </div>
-                              ) : (
-                                <div className="flex flex-wrap items-baseline gap-2">
-                                  <span className="text-base md:text-xl font-serif font-bold text-charcoal">₹{(product.price || 0).toLocaleString()}</span>
-                                  {product.discount > 0 && (
-                                    <span className="text-xs md:text-sm text-charcoal/40 line-through">₹{Math.round(product.price * (1 + product.discount / 100)).toLocaleString()}</span>
-                                  )}
-                                  {product.codPrice && (
-                                    <span className="text-[10px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-1.5 py-0.5 rounded-md">
-                                      COD: ₹{product.codPrice.toLocaleString()}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-
-                        <div className="flex gap-2">
-                          {isFragranceProduct(product) ? (
-                            <>
-                              <motion.button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleShopNow(product);
-                                }}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                                className="flex-1 py-2.5 md:py-3 gold-gradient text-white text-[8px] md:text-[10px] font-bold rounded-xl md:rounded-2xl shadow-lg shadow-gold/10 transition-all flex items-center justify-center gap-1 md:gap-1.5 uppercase tracking-[0.1em] shimmer relative overflow-hidden cursor-pointer"
-                              >
-                                Shop Now
-                              </motion.button>
-                              <a
-                                onClick={(e) => e.stopPropagation()}
-                                href={`https://wa.me/918653535303?text=${encodeURIComponent(`Hello! I'm interested in ordering: ${product.title} (Attar Starting ₹${fragrancePricing?.attar?.minPrice || 249} / Perfume Starting ₹${fragrancePricing?.perfume?.minPrice || 599}). Please provide more details. Image: ${product.images?.[0] || ''}`)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-2.5 md:p-3 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-xl md:rounded-2xl shadow-md transition-all flex items-center justify-center cursor-pointer"
-                                aria-label={`Order ${product.title} on WhatsApp`}
-                                title="Order on WhatsApp"
-                              >
-                                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.224-3.826l.37.22c1.497.89 3.212 1.36 4.97 1.361h.005c5.805 0 10.529-4.73 10.533-10.541.002-2.81-1.093-5.45-3.08-7.44C17.09 1.83 14.45 .73 11.65.731c-5.838 0-10.589 4.75-10.593 10.56-.001 1.83.479 3.618 1.386 5.17l.244.417-.98 3.578 3.655-.959z" />
-                                </svg>
-                              </a>
-                            </>
-                          ) : !product.priceOnRequest && product.price > 0 ? (
-                            <div className="flex gap-2 w-full">
-                              <motion.button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleShopNow(product);
-                                }}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                                className="flex-1 py-2.5 md:py-3 gold-gradient text-white text-[8px] md:text-[10px] font-bold rounded-xl md:rounded-2xl shadow-lg shadow-gold/10 transition-all flex items-center justify-center gap-1 md:gap-1.5 uppercase tracking-[0.1em] shimmer relative overflow-hidden cursor-pointer"
-                              >
-                                Shop Now
-                              </motion.button>
-                              <motion.button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigate(`/product/${product.id}`);
-                                }}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                                className="py-2.5 px-3 md:py-3 md:px-3.5 bg-luxury-cream border border-gold/30 hover:border-gold text-charcoal text-[9px] md:text-[11px] font-bold rounded-xl md:rounded-2xl shadow-md transition-all flex items-center justify-center cursor-pointer"
-                                title="View Details"
-                              >
-                                Details
-                              </motion.button>
-                            </div>
-                          ) : (
-                            <motion.button
-                              onClick={() => navigate(`/product/${product.id}`)}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                              className="w-full py-2.5 md:py-3 gold-gradient text-white text-[8px] md:text-[10px] font-bold rounded-xl md:rounded-2xl shadow-lg shadow-gold/10 transition-all flex items-center justify-center gap-1 md:gap-1.5 uppercase tracking-[0.1em] shimmer relative overflow-hidden cursor-pointer"
-                            >
-                              Details <ChevronRight size={10} />
-                            </motion.button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })
-              )}
-            </AnimatePresence>
-
-            {error && (
-              <div className="col-span-full py-16 px-6 bg-red-50 border border-red-100 rounded-[32px] text-center shadow-xl">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <X className="text-red-500" size={32} />
-                </div>
-                <h3 className="text-red-600 font-serif text-2xl mb-2">Access Issue Detected</h3>
-                <p className="text-red-500/70 text-sm max-w-md mx-auto">{error}</p>
-                <p className="text-gray-400 text-[10px] mt-6 uppercase tracking-widest font-black">Please check your network or firestore rules</p>
-              </div>
-            )}
-
-            {filteredProducts.length === 0 && !loading && !error && (
-              <div className="col-span-full py-40 text-center">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="space-y-8"
+              : topLevelCats.map((cat) => {
+              const isActive = activeCategory === cat.id;
+              const { hq, lqip } = getCategoryDisplayImages(cat);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    if (!dragState.current.moved) handleCategorySelect(cat.id);
+                  }}
+                  className="group relative overflow-hidden w-[66vw] sm:w-[240px] md:w-[260px] lg:w-[280px] shrink-0 snap-start aspect-[4/5] bg-[#f5f5f5] cursor-pointer border-0 p-0 text-left select-none"
                 >
-                  <div className="w-32 h-32 bg-[#FFFDF9] rounded-full flex items-center justify-center mx-auto shadow-2xl shadow-gold/5 border border-gold/10 relative">
-                    <div className="absolute inset-0 bg-gold/5 animate-pulse rounded-full" />
-                    <Search size={48} className="text-gold relative z-10" />
+                  <div className="absolute inset-0">
+                    <ProgressiveImage
+                      src={hq}
+                      lqipSrc={lqip}
+                      alt={cat.name}
+                      className="w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
+                    />
                   </div>
-                  <div className="max-w-md mx-auto">
-                    <h3 className="text-3xl font-serif text-charcoal mb-4">No Aura Discovered</h3>
-                    <p className="text-charcoal/40 text-lg font-light leading-relaxed italic">
-                      "Seeking perfection? Try a different fragrance note or collection to find your masterpiece."
-                    </p>
+                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
+                  {isActive && (
+                    <span className="absolute top-3 left-3 z-10 bg-[#ff6900] text-white text-[10px] font-extrabold tracking-[0.12em] uppercase px-2.5 py-1 rounded-full">
+                      Active
+                    </span>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 flex items-end justify-between gap-2">
+                    <span className="text-white font-bold text-[13px] sm:text-[15px] tracking-[0.08em] uppercase leading-snug drop-shadow">
+                      {cat.name}
+                    </span>
+                    <span className="text-white/85 text-[14px] group-hover:translate-x-1 transition-transform shrink-0">
+                      →
+                    </span>
                   </div>
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => { setSearchQuery(''); setActiveCategory('all'); }}
-                    className="px-12 py-4 gold-gradient text-white text-xs font-black uppercase tracking-[0.3em] rounded-full shadow-luxury shimmer relative overflow-hidden"
-                  >
-                    Reset Journey
-                  </motion.button>
-                </motion.div>
-              </div>
-            )}
+                </button>
+              );
+            })}
           </div>
-        </main>
+        </div>
+
+        {/* Bottom Scroll Indicator */}
+        <div className="px-4 py-2 flex items-center gap-3 bg-white border-b border-[#e6e6e6]">
+          <div className="flex-1 h-[3px] bg-[#e6e6e6] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#0a0a0a] rounded-full transition-all duration-150"
+              style={{ width: '32%', marginLeft: `${catScrollPct * 0.68}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#6b6b6b] shrink-0">
+            Scroll →
+          </span>
+        </div>
+
+        <div className="max-w-[1440px] mx-auto w-full px-5 flex flex-col gap-3">
+
+        {subCats.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveSubCategory(null)}
+              className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer ${
+                !activeSubCategory
+                  ? 'bg-[#ff6900] text-white border-[#ff6900]'
+                  : 'bg-[#f5f5f5] text-[#0a0a0a] border-transparent hover:border-[#e6e6e6]'
+              }`}
+            >
+              All {activeTitle}
+            </button>
+            {subCats.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setActiveSubCategory(sub.id)}
+                className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer ${
+                  activeSubCategory === sub.id
+                    ? 'bg-[#ff6900] text-white border-[#ff6900]'
+                    : 'bg-[#f5f5f5] text-[#0a0a0a] border-transparent hover:border-[#e6e6e6]'
+                }`}
+              >
+                {sub.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <input
+            type="text"
+            aria-label="Filter products"
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(24); }}
+            placeholder="Filter products..."
+            className="px-4 py-2 border border-[#e6e6e6] rounded-[8px] text-[13px] bg-white text-[#0a0a0a] outline-none focus:border-[#0a0a0a] w-full sm:w-[240px]"
+          />
+
+          <div className="flex items-center gap-2.5 text-[13px] text-[#525252] ml-auto">
+            <label htmlFor="sortSelect" className="font-medium">Sort by</label>
+            <select
+              id="sortSelect"
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-2 border border-[#e6e6e6] rounded-[8px] text-[13px] bg-white text-[#0a0a0a] outline-none"
+            >
+              <option value="featured">Featured</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+        </div>
       </div>
-      <FragranceSelectionModal
-        isOpen={isFragranceModalOpen}
-        onClose={() => setIsFragranceModalOpen(false)}
-        product={selectedProduct}
-        onProceedToCheckout={handleProceedFromFragranceModal}
-      />
-      <ShippingModal
-        isOpen={isShippingOpen}
-        onClose={() => {
-          setIsShippingOpen(false);
-          if (orderSuccessId) {
-            setOrderSuccessId(null);
-            if (user) {
-              navigate('/dashboard');
-            } else {
-              navigate('/');
-            }
-          }
-          setIsSubmitting(false);
-        }}
-        onSubmit={handleShippingSubmit}
-        isSubmitting={isSubmitting}
-        orderSuccessId={orderSuccessId}
-        defaultName={user?.displayName || ''}
-        defaultEmail={user?.email || ''}
-        codAvailable={isFragranceProduct(selectedProduct) ? true : (selectedProduct?.codAvailable || false)}
-        price={selectedVariant ? selectedVariant.price : (selectedProduct?.price || 0)}
-        codPrice={selectedProduct?.codPrice}
-        selectedVariant={selectedVariant}
-        isFragrance={isFragranceProduct(selectedProduct)}
-      />
-    </motion.div>
+
+      {/* Product Grid — Close & Big */}
+      {loading ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="animate-pulse">
+              <div className="bg-[#f5f5f5] aspect-[4/5]" />
+              <div className="px-3">
+                <div className="h-4 bg-[#f5f5f5] mt-3 w-3/4 rounded" />
+                <div className="h-3 bg-[#f5f5f5] mt-2 w-1/2 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="max-w-[1280px] mx-auto px-5 py-16 text-center text-[#6b6b6b]">
+          No products found matching your selection.
+          <br />
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              handleCategorySelect('all');
+            }}
+            className="mt-4 text-[#ff6900] font-bold underline cursor-pointer bg-transparent border-0"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+            {filteredProducts.slice(0, visibleCount).map((prod) => (
+              <ProductCard
+                key={prod.id}
+                product={prod}
+                categoryName={catNameById.get(prod.categoryId || prod.category_id) || prod.categoryName}
+              />
+            ))}
+          </div>
+          {visibleCount < filteredProducts.length && (
+            <div ref={loadMoreRef} className="flex justify-center pt-10 pb-4 px-5">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 24)}
+                className="bg-[#0a0a0a] hover:bg-[#c2410c] text-white px-8 py-3.5 rounded-full text-[13px] font-bold uppercase tracking-[0.1em] cursor-pointer border-0 transition-colors"
+              >
+                Load More ({visibleCount} / {filteredProducts.length})
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
