@@ -11,6 +11,10 @@ export const LOCAL_COLLECTION_IMAGES = {
     hq: '/collection-img/Gemini_Generated_Image_lafj4rlafj4rlafj-clean.webp',
     lqip: '/collection-img/Gemini_Generated_Image_lafj4rlafj4rlafj-clean-lqip.webp',
   },
+  gold: {
+    hq: '/collection-img/gold.webp',
+    lqip: '/collection-img/gold-lqip.webp',
+  },
   gold1g: {
     hq: '/collection-img/Gemini_Generated_Image_pgjufmpgjufmpgju-clean.webp',
     lqip: '/collection-img/Gemini_Generated_Image_pgjufmpgjufmpgju-clean-lqip.webp',
@@ -25,6 +29,22 @@ export const LOCAL_COLLECTION_IMAGES = {
   },
 };
 
+export function getCategoryPriority(name?: string): number {
+  const n = (name || '').toLowerCase();
+  if (n.includes('diamond') || n.includes('dimond')) return 1;
+  if (n.includes('1g') || n.includes('1 g')) return 4;
+  if (n.includes('gold')) return 2;
+  if (n.includes('silver')) return 3;
+  if (n.includes('attar') || n.includes('perfume') || n.includes('fragrance')) return 5;
+  if (n.includes('gift') || n.includes('rakhi') || n.includes('festive')) return 6;
+  if (n.includes('aura') || n.includes('special') || n.includes('combo')) return 7;
+  return 99;
+}
+
+export function sortCategoriesByPriority<T extends { name?: string }>(cats: T[]): T[] {
+  return [...cats].sort((a, b) => getCategoryPriority(a.name) - getCategoryPriority(b.name));
+}
+
 export function getCategoryDisplayImages(cat: { name?: string; imageUrl?: string }): {
   hq: string;
   lqip?: string;
@@ -34,7 +54,7 @@ export function getCategoryDisplayImages(cat: { name?: string; imageUrl?: string
   if (name.includes('diamond') || name.includes('dimond')) return LOCAL_COLLECTION_IMAGES.diamond;
   if (name.includes('silver')) return LOCAL_COLLECTION_IMAGES.silver;
   if (name.includes('1g') || name.includes('1 g')) return LOCAL_COLLECTION_IMAGES.gold1g;
-  if (name.includes('gold')) return LOCAL_COLLECTION_IMAGES.auraSpecial;
+  if (name.includes('gold')) return LOCAL_COLLECTION_IMAGES.gold;
   if (name.includes('attar') || name.includes('perfume') || name.includes('fragrance')) {
     return LOCAL_COLLECTION_IMAGES.attarPerfume;
   }

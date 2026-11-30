@@ -5,7 +5,8 @@ import { db } from '../firebase/config';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import ProductCard from '../components/ProductCard';
 import ProgressiveImage from '../components/ProgressiveImage';
-import { getCategoryDisplayImages } from '../utils/collectionImages';
+import { getCategoryDisplayImages, sortCategoriesByPriority } from '../utils/collectionImages';
+import { mergeWithLocalProducts } from '../utils/featuredLocalProducts';
 import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
 
 const CAT_CACHE_KEY = 'aura_home_cats_v1';
@@ -85,7 +86,7 @@ export default function Collections() {
     const unsubProducts = onSnapshot(
       query(collection(db, 'products'), orderBy('createdAt', 'desc')),
       (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const list = mergeWithLocalProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         setProducts(list);
         setLoading(false);
         try {
@@ -127,9 +128,10 @@ export default function Collections() {
   const topLevelCats = useMemo(() => {
     const raw = categories.filter((c) => !c.parentId || c.parentId === '');
     const hasDiamond = raw.some((c) => /diamond|dimond/i.test(c.name || ''));
-    return hasDiamond
+    const combined = hasDiamond
       ? raw
       : [...raw, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+    return sortCategoriesByPriority(combined);
   }, [categories]);
 
   const subCats = useMemo(

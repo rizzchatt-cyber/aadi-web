@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
 import { getProductImages } from '../utils/productImageHelper';
+import { LOCAL_EXTRA_PRODUCTS } from '../utils/featuredLocalProducts';
 import { checkoutWithRazorpay } from '../utils/razorpay';
 import { shareProductDirectly } from '../utils/shareUtils';
 import { Share2, Maximize2, X } from 'lucide-react';
@@ -49,6 +50,13 @@ export default function ProductDetail() {
       setActiveImage(0);
       setQty(1);
       try {
+        const localMatch = LOCAL_EXTRA_PRODUCTS.find((p) => p.id === id);
+        if (localMatch) {
+          setProduct(localMatch);
+          setCategoryName(localMatch.categoryName || 'Silver');
+          setLoading(false);
+          return;
+        }
         const snap = await getDoc(doc(db, 'products', id));
         if (!snap.exists()) {
           navigate('/collections');

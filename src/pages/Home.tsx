@@ -7,14 +7,36 @@ import DriveImage from '../components/DriveImage';
 import ProgressiveImage from '../components/ProgressiveImage';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
-import { getCategoryDisplayImages } from '../utils/collectionImages';
+import { getCategoryDisplayImages, sortCategoriesByPriority } from '../utils/collectionImages';
 import aaPhoto from '../assets/aa.jpeg';
 
 const CAT_CACHE_KEY = 'aura_home_cats_v1';
 const PROD_CACHE_KEY = 'aura_home_prods_v1';
 
+const HERO_SLIDES = [
+  {
+    desktop: '/collection-img/home.webp',
+    desktopLqip: '/collection-img/home-lqip.webp',
+    mobile: '/collection-img/home-mobile.webp',
+    mobileLqip: '/collection-img/home-mobile-lqip.webp',
+    alt: "Aaditya's Aura — Gold Jewellery & Pure Attar",
+    tagline: 'Pure Gold. Royal Attar. Timeless Aura.',
+    ctaHref: '/collections',
+  },
+  {
+    desktop: '/collection-img/hero-jewellery.webp',
+    desktopLqip: '/collection-img/hero-jewellery-lqip.webp',
+    mobile: '/collection-img/hero-jewellery-mobile.webp',
+    mobileLqip: '/collection-img/hero-jewellery-mobile-lqip.webp',
+    alt: "Aaditya's Aura — Jewellery, Where Hands Create Magic",
+    tagline: 'Handcrafted Jewellery. Built on Trust.',
+    ctaHref: '/collections',
+  },
+];
+
 export default function Home() {
   const { showToast } = useCart();
+  const [heroIdx, setHeroIdx] = useState(0);
   const [products, setProducts] = useState<any[]>(() => {
     try {
       const c = localStorage.getItem(PROD_CACHE_KEY);
@@ -124,11 +146,19 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHeroIdx((i) => (i + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, []);
+
   const rawTopCategories = categories.filter((c: any) => !c.parentId || c.parentId === '');
   const hasDiamond = rawTopCategories.some((c: any) => /diamond|dimond/i.test(c.name || ''));
-  const topCategories = hasDiamond
+  const combinedTop = hasDiamond
     ? rawTopCategories
     : [...rawTopCategories, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+  const topCategories = sortCategoriesByPriority<any>(combinedTop);
 
   const catNameById = new Map(categories.map((c: any) => [c.id, c.name]));
 
@@ -162,40 +192,62 @@ export default function Home() {
 
   return (
     <div>
-      {/* HERO — 9:16 IMAGE ON PHONE, LANDSCAPE IMAGE ON TABLET/DESKTOP */}
-      <section className="relative min-h-[82vh] sm:min-h-[78vh] flex items-end overflow-hidden bg-[#141414]">
-        <div className="absolute inset-0">
-          <div className="block sm:hidden w-full h-full">
-            <ProgressiveImage
-              src="/collection-img/home-mobile.webp"
-              lqipSrc="/collection-img/home-mobile-lqip.webp"
-              alt="Aaditya's Aura — Gold Jewellery & Pure Attar"
-              className="w-full h-full object-cover object-center"
-              priority={true}
-            />
+      {/* HERO — AUTO-CHANGING CAROUSEL (9:16 ON PHONE, FULL 16:9 WITHOUT CROP ON DESKTOP) */}
+      <section className="relative aspect-[9/16] sm:aspect-video w-full flex items-end overflow-hidden bg-[#141414]">
+        {HERO_SLIDES.map((slide, idx) => (
+          <div
+            key={slide.desktop}
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              heroIdx === idx ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="block sm:hidden w-full h-full">
+              <ProgressiveImage
+                src={slide.mobile}
+                lqipSrc={slide.mobileLqip}
+                alt={slide.alt}
+                className="w-full h-full object-contain object-center"
+                priority={idx === 0}
+              />
+            </div>
+            <div className="hidden sm:block w-full h-full">
+              <ProgressiveImage
+                src={slide.desktop}
+                lqipSrc={slide.desktopLqip}
+                alt={slide.alt}
+                className="w-full h-full object-contain object-center"
+                priority={idx === 0}
+              />
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
           </div>
-          <div className="hidden sm:block w-full h-full">
-            <ProgressiveImage
-              src="/collection-img/home.webp"
-              lqipSrc="/collection-img/home-lqip.webp"
-              alt="Aaditya's Aura — Gold Jewellery & Pure Attar"
-              className="w-full h-full object-cover object-center"
-              priority={true}
-            />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-        </div>
+        ))}
 
         <div className="relative z-10 text-white px-6 sm:px-10 pb-10 sm:pb-12 max-w-[540px]">
           <p className="text-[14px] sm:text-[15px] tracking-[0.14em] uppercase text-white/95 font-medium mb-4 drop-shadow">
-            Pure Gold. Royal Attar. Timeless Aura.
+            {HERO_SLIDES[heroIdx].tagline}
           </p>
           <Link
-            to="/collections"
+            to={HERO_SLIDES[heroIdx].ctaHref}
             className="inline-block bg-[#0a0a0a] hover:bg-[#1f1f1f] text-white border border-white/25 font-bold text-[13px] tracking-[0.12em] px-8 py-3.5 rounded-full uppercase transition-colors shadow-lg"
           >
             Shop Now
           </Link>
+        </div>
+
+        {/* Slide Indicator Dots */}
+        <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
+          {HERO_SLIDES.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              aria-label={`Show hero slide ${idx + 1}`}
+              onClick={() => setHeroIdx(idx)}
+              className={`h-2 rounded-full border-0 cursor-pointer transition-all ${
+                heroIdx === idx ? 'w-7 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+              }`}
+            />
+          ))}
         </div>
       </section>
 
