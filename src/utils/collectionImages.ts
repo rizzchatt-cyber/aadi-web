@@ -1,31 +1,31 @@
 export const LOCAL_COLLECTION_IMAGES = {
-  attarPerfume: {
-    hq: '/collection-img/78c568b1-074a-4777-b581-f9e415f24fd1-clean.webp',
-    lqip: '/collection-img/78c568b1-074a-4777-b581-f9e415f24fd1-clean-lqip.webp',
-  },
-  gifts: {
-    hq: '/collection-img/Gemini_Generated_Image_8gmu3l8gmu3l8gmu-clean.webp',
-    lqip: '/collection-img/Gemini_Generated_Image_8gmu3l8gmu3l8gmu-clean-lqip.webp',
-  },
-  silver: {
-    hq: '/collection-img/Gemini_Generated_Image_lafj4rlafj4rlafj-clean.webp',
-    lqip: '/collection-img/Gemini_Generated_Image_lafj4rlafj4rlafj-clean-lqip.webp',
+  diamond: {
+    hq: '/collection-img/cat-diamond.webp',
+    lqip: '/collection-img/cat-diamond-lqip.webp',
   },
   gold: {
-    hq: '/collection-img/gold.webp',
-    lqip: '/collection-img/gold-lqip.webp',
+    hq: '/collection-img/cat-gold.webp',
+    lqip: '/collection-img/cat-gold-lqip.webp',
+  },
+  silver: {
+    hq: '/collection-img/cat-silver.webp',
+    lqip: '/collection-img/cat-silver-lqip.webp',
   },
   gold1g: {
-    hq: '/collection-img/Gemini_Generated_Image_pgjufmpgjufmpgju-clean.webp',
-    lqip: '/collection-img/Gemini_Generated_Image_pgjufmpgjufmpgju-clean-lqip.webp',
+    hq: '/collection-img/cat-1g-gold.webp',
+    lqip: '/collection-img/cat-1g-gold-lqip.webp',
+  },
+  attarPerfume: {
+    hq: '/collection-img/cat-attar-perfume.webp',
+    lqip: '/collection-img/cat-attar-perfume-lqip.webp',
+  },
+  gifts: {
+    hq: '/collection-img/cat-gifting.webp',
+    lqip: '/collection-img/cat-gifting-lqip.webp',
   },
   auraSpecial: {
-    hq: '/collection-img/Gemini_Generated_Image_sxgclgsxgclgsxgc-clean.webp',
-    lqip: '/collection-img/Gemini_Generated_Image_sxgclgsxgclgsxgc-clean-lqip.webp',
-  },
-  diamond: {
-    hq: '/collection-img/diamond.webp',
-    lqip: '/collection-img/diamond-lqip.webp',
+    hq: '/collection-img/cat-aura-special.webp',
+    lqip: '/collection-img/cat-aura-special-lqip.webp',
   },
 };
 

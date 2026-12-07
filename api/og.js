@@ -1,6 +1,6 @@
 const PROJECT_ID = 'aditya-abe51';
 const DEFAULT_ORIGIN = 'https://aadityasaura.com';
-const DEFAULT_LOGO = 'https://aadityasaura.com/logo.png';
+const DEFAULT_LOGO = 'https://aadityasaura.com/logo-gold.png';
 
 function extractFileId(url) {
   if (!url) return null;

@@ -130,7 +130,7 @@ export default function Collections() {
     const hasDiamond = raw.some((c) => /diamond|dimond/i.test(c.name || ''));
     const combined = hasDiamond
       ? raw
-      : [...raw, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+      : [...raw, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/cat-diamond.webp' }];
     return sortCategoriesByPriority(combined);
   }, [categories]);
 
@@ -163,10 +163,6 @@ export default function Collections() {
         .map((c) => c.id);
 
       list = list.filter((p) => {
-        if (activeCategory === 'diamond') {
-          const text = `${p.title || ''} ${p.description || ''} ${p.material || ''} ${p.categoryName || ''}`.toLowerCase();
-          if (text.includes('diamond') || text.includes('dimond')) return true;
-        }
         const pCat = p.categoryId || p.category_id || '';
         const pSub = p.subCategoryId || p.sub_category_id || '';
         const pCats: string[] = Array.isArray(p.category_ids) ? p.category_ids : [];

@@ -157,7 +157,7 @@ export default function Home() {
   const hasDiamond = rawTopCategories.some((c: any) => /diamond|dimond/i.test(c.name || ''));
   const combinedTop = hasDiamond
     ? rawTopCategories
-    : [...rawTopCategories, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/diamond.webp' }];
+    : [...rawTopCategories, { id: 'diamond', name: 'Diamond', imageUrl: '/collection-img/cat-diamond.webp' }];
   const topCategories = sortCategoriesByPriority<any>(combinedTop);
 
   const catNameById = new Map(categories.map((c: any) => [c.id, c.name]));
