@@ -8,71 +8,21 @@ import ProgressiveImage from '../components/ProgressiveImage';
 import { getCategoryDisplayImages, sortCategoriesByPriority } from '../utils/collectionImages';
 import { mergeWithLocalProducts } from '../utils/featuredLocalProducts';
 import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
+import {
+  SILVER_CAT_ID,
+  GIFT_CAT_ID,
+  SILVER_GIFT_CAT_ID,
+  SILVER_GROUPS,
+  ALL_SILVER_LEAF_IDS,
+  hasWord,
+  isKidsSilverProduct,
+  isArticleSilverProduct,
+  isWomensOnlySilverProduct,
+  isMensOnlySilverProduct,
+} from '../utils/silverCategorySync';
 
 const CAT_CACHE_KEY = 'aura_home_cats_v1';
 const COLL_PROD_CACHE_KEY = 'aura_collections_prods_v1';
-
-const SILVER_CAT_ID = '1xgNiNC1zl7eUIQwrbhw';
-
-interface SilverSubItem {
-  id: string;
-  name: string;
-  keywords: string[];
-  catIds?: string[];
-}
-
-interface SilverGroup {
-  id: string;
-  name: string;
-  items: SilverSubItem[];
-}
-
-const SILVER_GROUPS: SilverGroup[] = [
-  {
-    id: 'silver-mens',
-    name: 'Mens',
-    items: [
-      { id: 'silver-mens-chain', name: 'Chain', keywords: ['chain'], catIds: ['7S3U8OvKJ9OwWxhJJnQH'] },
-      { id: 'silver-mens-ring', name: 'Ring', keywords: ['ring'] },
-      { id: 'silver-mens-kada', name: 'Kada', keywords: ['kada'] },
-      { id: 'silver-mens-bracelet', name: 'Bracelet', keywords: ['bracelet'] },
-      { id: 'silver-mens-bali', name: 'Bali', keywords: ['bali', 'earring', 'stud'] },
-    ],
-  },
-  {
-    id: 'silver-womens',
-    name: 'Women’s',
-    items: [
-      { id: 'silver-womens-payal', name: 'Payal', keywords: ['payal', 'anklet'], catIds: ['FWkYLKCjRrcQna2r4kE1'] },
-      { id: 'silver-womens-bichiya', name: 'Bichiya', keywords: ['bichiya', 'toe'], catIds: ['UDnRJP9wLDNrtrml8dyj'] },
-      { id: 'silver-womens-chain', name: 'Chain', keywords: ['chain'], catIds: ['DRyDZjcO3Eb2RZ6SqRvl'] },
-      { id: 'silver-womens-ring', name: 'Ring', keywords: ['ring'], catIds: ['OZRIYAM5fEP7LLGP4I8q'] },
-      { id: 'silver-womens-bracelet', name: 'Bracelet', keywords: ['bracelet'], catIds: ['rAGO3KlljH7yN8AWQ3yl'] },
-      { id: 'silver-womens-earrings', name: 'Earrings', keywords: ['earring', 'jhumka', 'stud'] },
-    ],
-  },
-  {
-    id: 'silver-kids',
-    name: 'Kids',
-    items: [
-      { id: 'silver-kids-bichiya', name: 'Bichiya', keywords: ['bichiya', 'kid', 'baby'] },
-      { id: 'silver-kids-payal', name: 'Payal', keywords: ['payal', 'anklet', 'kid', 'baby'] },
-      { id: 'silver-kids-kada', name: 'Kada', keywords: ['kada', 'bangle', 'kid', 'baby'] },
-      { id: 'silver-kids-bracelet', name: 'Bracelet', keywords: ['bracelet', 'nazariya', 'kid', 'baby'] },
-      { id: 'silver-kids-chain', name: 'Chain', keywords: ['chain', 'kid', 'baby'] },
-    ],
-  },
-  {
-    id: 'silver-article',
-    name: 'Silver Article',
-    items: [
-      { id: 'silver-article-lota', name: 'Lota & Glass', keywords: ['lota', 'glass', 'utensil'], catIds: ['iyystKUvf2p98aXqx16b'] },
-      { id: 'silver-article-idol', name: 'Idols & Frames', keywords: ['ganesha', 'idol', 'murti', 'frame', 'chalisa'] },
-      { id: 'silver-article-pooja', name: 'Pooja Thali', keywords: ['thali', 'diya', 'pooja', 'kalash', 'bell'] },
-      { id: 'silver-article-gift', name: 'Gift Articles', keywords: ['gift', 'coin', 'bowl', 'box'], catIds: ['PyJCOwdqabXTqNGy3Viu'] },
-    ],
-  },
-];
 
 export default function Collections() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -198,18 +148,56 @@ export default function Collections() {
     return sortCategoriesByPriority(combined);
   }, [categories]);
 
+  const hasSyncedSilverTree = useMemo(
+    () => categories.some((c) => c.id === 'silver-mens' || c.id === 'silver-womens'),
+    [categories]
+  );
+
   const subCats = useMemo(() => {
     if (activeCategory === 'all') return [];
+    const dbSubCats = categories.filter((c) => c.parentId === activeCategory || c.parent_id === activeCategory);
     if (activeCategory === SILVER_CAT_ID) {
+      if (hasSyncedSilverTree && dbSubCats.length > 0) {
+        const order = ['silver-mens', 'silver-womens', 'silver-kids', 'silver-article'];
+        return [...dbSubCats].sort((a, b) => {
+          const ia = order.indexOf(a.id);
+          const ib = order.indexOf(b.id);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+      }
       return SILVER_GROUPS.map((g) => ({ id: g.id, name: g.name }));
     }
-    return categories.filter((c) => c.parentId === activeCategory || c.parent_id === activeCategory);
-  }, [categories, activeCategory]);
+    return dbSubCats;
+  }, [categories, activeCategory, hasSyncedSilverTree]);
 
-  const activeSilverGroup = useMemo(
-    () => (activeCategory === SILVER_CAT_ID ? SILVER_GROUPS.find((g) => g.id === activeSubCategory) || null : null),
-    [activeCategory, activeSubCategory]
-  );
+  const activeSilverGroup = useMemo(() => {
+    if (!activeSubCategory) return null;
+    const dbSub = categories.find((c) => c.id === activeSubCategory);
+    const dbItems = categories.filter((c) => c.parentId === activeSubCategory || c.parent_id === activeSubCategory);
+    const staticGroup = SILVER_GROUPS.find((g) => g.id === activeSubCategory);
+
+    if (dbItems.length > 0) {
+      return {
+        id: activeSubCategory,
+        name: dbSub?.name || staticGroup?.name || '',
+        items: dbItems.map((it) => {
+          const staticMatch = staticGroup?.items.find((si) => si.id === it.id || si.catIds?.includes(it.id));
+          return {
+            id: it.id,
+            name: it.name,
+            keywords: staticMatch?.keywords || [it.name.toLowerCase()],
+            excludeKeywords: staticMatch?.excludeKeywords,
+            catIds: staticMatch?.catIds || [it.id],
+          };
+        }),
+      };
+    }
+
+    if (activeCategory === SILVER_CAT_ID) {
+      return staticGroup || null;
+    }
+    return null;
+  }, [categories, activeCategory, activeSubCategory]);
 
   const catNameById = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
@@ -227,9 +215,13 @@ export default function Collections() {
     let list = [...products];
 
     if (activeCategory !== 'all') {
-      const childIds = categories
+      const directChildIds = categories
         .filter((c) => c.parentId === activeCategory || c.parent_id === activeCategory)
         .map((c) => c.id);
+      const grandChildIds = categories
+        .filter((c) => directChildIds.includes(c.parentId || c.parent_id || ''))
+        .map((c) => c.id);
+      const childIds = [...directChildIds, ...grandChildIds];
 
       list = list.filter((p) => {
         const pCat = p.categoryId || p.category_id || '';
@@ -246,49 +238,67 @@ export default function Collections() {
               childIds.some((cid) => pCats.includes(cid));
             if (!isInSilver) return false;
 
-            const title = (p.title || '').toLowerCase();
-            const desc = (p.description || '').toLowerCase();
-            const gender = (p.gender || '').toLowerCase();
+            const title = p.title || '';
+            const hasExplicitGroup =
+              pCat === silverGroup.id ||
+              pCats.includes(silverGroup.id) ||
+              silverGroup.items.some((it) => pCat === it.id || pCats.includes(it.id) || it.catIds?.includes(pCat) || it.catIds?.some((cid) => pCats.includes(cid)));
+            const hasAnyExplicitLeaf =
+              ALL_SILVER_LEAF_IDS.has(pCat) || pCats.some((cid) => ALL_SILVER_LEAF_IDS.has(cid));
 
             // Check specific 2nd-level Silver item if selected
             if (activeSilverItem) {
               const subItem = silverGroup.items.find((it) => it.id === activeSilverItem);
               if (subItem) {
-                const catMatch =
-                  subItem.catIds?.includes(pCat) ||
-                  subItem.catIds?.some((cid) => pCats.includes(cid));
-                const kwMatch = subItem.keywords.some((kw) => title.includes(kw) || desc.includes(kw));
-                if (!catMatch && !kwMatch) return false;
+                const targetIds = [subItem.id, ...(subItem.catIds || [])];
+                const explicitMatch =
+                  targetIds.includes(pCat) || targetIds.some((cid) => pCats.includes(cid));
+                if (hasAnyExplicitLeaf) {
+                  return explicitMatch;
+                }
+                if (subItem.excludeKeywords && hasWord(title, subItem.excludeKeywords)) {
+                  return false;
+                }
+                const kwMatch = hasWord(title, subItem.keywords);
+                if (!explicitMatch && !kwMatch) return false;
               }
             }
 
+            if (hasExplicitGroup) return true;
+
+            const isKids = isKidsSilverProduct(p);
+            const isArticle = isArticleSilverProduct(p);
+
             if (silverGroup.id === 'silver-mens') {
-              const isWomens = gender === 'women' || gender === 'female' || title.includes('women') || title.includes('female') || title.includes('ladies') || title.includes('bichiya') || title.includes('payal');
-              const isArticle = title.includes('lota') || title.includes('glass') || title.includes('idol') || title.includes('ganesha');
-              return !isWomens && !isArticle;
+              return !isKids && !isArticle && !isWomensOnlySilverProduct(p);
             }
             if (silverGroup.id === 'silver-womens') {
-              const isMens = gender === 'men' || gender === 'male' || title.includes('men') || title.includes('gents');
-              const isArticle = title.includes('lota') || title.includes('glass') || title.includes('idol') || title.includes('ganesha');
-              return !isMens && !isArticle;
+              return !isKids && !isArticle && !isMensOnlySilverProduct(p);
             }
             if (silverGroup.id === 'silver-kids') {
-              const isKids = title.includes('kid') || title.includes('baby') || title.includes('child') || gender === 'kids';
-              if (activeSilverItem) return true;
-              return isKids || title.includes('bichiya') || title.includes('payal') || title.includes('kada');
+              return isKids && !isArticle;
             }
             if (silverGroup.id === 'silver-article') {
-              const articleCats = ['iyystKUvf2p98aXqx16b', 'PyJCOwdqabXTqNGy3Viu'];
-              const inArtCat = articleCats.includes(pCat) || articleCats.some((cid) => pCats.includes(cid));
-              const artKeywords = ['lota', 'glass', 'utensil', 'ganesha', 'idol', 'murti', 'frame', 'thali', 'diya', 'pooja', 'kalash', 'coin', 'bowl'];
-              return inArtCat || artKeywords.some((kw) => title.includes(kw) || desc.includes(kw));
+              return isArticle;
             }
           }
+          const subChildIds = categories
+            .filter((c) => c.parentId === activeSubCategory || c.parent_id === activeSubCategory)
+            .map((c) => c.id);
           return (
             pCat === activeSubCategory ||
             pSub === activeSubCategory ||
-            pCats.includes(activeSubCategory)
+            pCats.includes(activeSubCategory) ||
+            subChildIds.includes(pCat) ||
+            subChildIds.some((cid) => pCats.includes(cid))
           );
+        }
+        if (activeCategory === GIFT_CAT_ID) {
+          const isGiftArticle =
+            pCat === SILVER_GIFT_CAT_ID ||
+            pCats.includes(SILVER_GIFT_CAT_ID) ||
+            hasWord(p.title || '', ['frame', 'chalisa']);
+          if (isGiftArticle) return true;
         }
         return (
           pCat === activeCategory ||

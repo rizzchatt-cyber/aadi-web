@@ -11,6 +11,7 @@ import {
     Trash2,
     Plus,
     ChevronRight,
+    ChevronDown,
     Search,
     Grid,
     Upload,
@@ -63,6 +64,7 @@ import HLSVideo from '../components/HLSVideo';
 import { checkoutWithRazorpay } from '../utils/razorpay';
 import OrderDetailsModal from '../components/OrderDetailsModal';
 import { parseOrderItem, getOrderStatusMeta, formatSafeDate, formatSafeOrderId, formatSafeCurrency } from '../utils/orderItemHelpers';
+import { syncSilverAndGiftingInFirestore } from '../utils/silverCategorySync';
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -307,11 +309,60 @@ export default function AdminDashboard() {
     // Form States
     const [newCategory, setNewCategory] = useState({ name: '', slug: '', imageUrl: '', parentId: '' });
     const [editingCategory, setEditingCategory] = useState<any>(null);
-    const [newBanner, setNewBanner] = useState({ title: '', description: '', position: 'home', imageUrl: '', mediaType: 'image', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '16/9' });
+    const [newBanner, setNewBanner] = useState({ title: '', description: '', position: 'home', imageUrl: '', mobileImageUrl: '', mediaType: 'image', mobileMediaType: 'image', ctaLink: '/collections', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '9/16' });
     const [editingBanner, setEditingBanner] = useState<any>(null);
     const [productImages, setProductImages] = useState<string[]>([]);
     const [newImgUrl, setNewImgUrl] = useState('');
     const [selectedCategoryIdsForm, setSelectedCategoryIdsForm] = useState<string[]>([]);
+    const [expandedCategoryIds, setExpandedCategoryIds] = useState<Record<string, boolean>>({});
+    const [isSyncingSilverCats, setIsSyncingSilverCats] = useState(false);
+    const hasAutoSyncedSilverRef = useRef(false);
+
+    const toggleCategoryExpand = (id: string) => {
+        setExpandedCategoryIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const getCategoryProductCount = (catId: string): number => {
+        const directChildren = categories.filter((c) => c.parentId === catId).map((c) => c.id);
+        const grandChildren = categories
+            .filter((c) => directChildren.includes(c.parentId || ''))
+            .map((c) => c.id);
+        const allIds = new Set([catId, ...directChildren, ...grandChildren]);
+        return products.filter((p) => {
+            const pCat = p.categoryId || p.category_id || '';
+            const pCats: string[] = Array.isArray(p.category_ids) ? p.category_ids : [];
+            return allIds.has(pCat) || pCats.some((id) => allIds.has(id));
+        }).length;
+    };
+
+    useEffect(() => {
+        if (hasAutoSyncedSilverRef.current) return;
+        if (categories.length === 0 || products.length === 0) return;
+        const hasSilverTree = categories.some((c) => c.id === 'silver-mens');
+        if (!hasSilverTree) {
+            hasAutoSyncedSilverRef.current = true;
+            setIsSyncingSilverCats(true);
+            syncSilverAndGiftingInFirestore(db, categories, products)
+                .catch((err) => console.error('Auto-sync Silver categories error:', err))
+                .finally(() => setIsSyncingSilverCats(false));
+        } else {
+            hasAutoSyncedSilverRef.current = true;
+        }
+    }, [categories, products]);
+
+    const handleSyncSilverAndGifting = async () => {
+        if (isSyncingSilverCats) return;
+        setIsSyncingSilverCats(true);
+        try {
+            const res = await syncSilverAndGiftingInFirestore(db, categories, products);
+            alert(`Synced ${res.categoriesUpdated} categories and updated ${res.productsUpdated} products in Firestore!`);
+        } catch (err: any) {
+            console.error('Sync Silver & Gifting error:', err);
+            alert(`Failed to sync: ${err.message}`);
+        } finally {
+            setIsSyncingSilverCats(false);
+        }
+    };
     const [announcement, setAnnouncement] = useState({ show: false, text: '', showTimer: false, endDate: '' });
     
     const cleanFirestoreData = (obj: any): any => {
@@ -804,9 +855,9 @@ export default function AdminDashboard() {
                 name: newCategory.name,
                 slug: newCategory.slug,
                 imageUrl: newCategory.imageUrl,
+                parentId: newCategory.parentId || '',
                 updatedAt: new Date().toISOString()
             };
-            if (newCategory.parentId) data.parentId = newCategory.parentId;
             
             if (editingCategory?.id) {
                 await updateDoc(doc(db, "categories", editingCategory.id), data);
@@ -827,8 +878,20 @@ export default function AdminDashboard() {
     };
 
     const handleDeleteCategory = async (c: any) => {
-        if (!window.confirm(`Delete category "${c.name}"? This will not delete products in this category.`)) return;
+        const directChildren = categories.filter((sub) => sub.parentId === c.id);
+        const grandChildren = categories.filter((leaf) => directChildren.some((sub) => sub.id === leaf.parentId));
+        const totalDescendants = directChildren.length + grandChildren.length;
+        const msg = totalDescendants > 0
+            ? `Delete category "${c.name}" and its ${totalDescendants} subsection(s)? Products will remain intact.`
+            : `Delete category "${c.name}"? This will not delete products in this category.`;
+        if (!window.confirm(msg)) return;
         try {
+            for (const leaf of grandChildren) {
+                await deleteDoc(doc(db, "categories", leaf.id));
+            }
+            for (const sub of directChildren) {
+                await deleteDoc(doc(db, "categories", sub.id));
+            }
             await deleteDoc(doc(db, "categories", c.id));
         } catch (err: any) {
             alert(err.message);
@@ -849,7 +912,10 @@ export default function AdminDashboard() {
                 description: newBanner.description,
                 position: newBanner.position,
                 image_path: imageUrl,
+                mobile_image_path: newBanner.mobileImageUrl || '',
                 mediaType: newBanner.mediaType || 'image',
+                mobileMediaType: newBanner.mobileMediaType || newBanner.mediaType || 'image',
+                ctaLink: newBanner.ctaLink || '/collections',
                 displayMode: newBanner.displayMode || 'top',
                 objectFit: newBanner.objectFit || 'cover',
                 mobileObjectFit: newBanner.mobileObjectFit || 'cover',
@@ -857,7 +923,7 @@ export default function AdminDashboard() {
                 heroTextColor: newBanner.heroTextColor || 'white',
                 borderRadius: newBanner.borderRadius || '0',
                 aspectRatio: newBanner.aspectRatio || '21/9',
-                mobileAspectRatio: newBanner.mobileAspectRatio || '16/9',
+                mobileAspectRatio: newBanner.mobileAspectRatio || '9/16',
                 updatedAt: new Date().toISOString()
             };
 
@@ -872,7 +938,7 @@ export default function AdminDashboard() {
                 alert('Banner created!');
             }
 
-            setNewBanner({ title: '', description: '', position: 'home', imageUrl: '', mediaType: 'image', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '16/9' });
+            setNewBanner({ title: '', description: '', position: 'home', imageUrl: '', mobileImageUrl: '', mediaType: 'image', mobileMediaType: 'image', ctaLink: '/collections', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '9/16' });
             setEditingBanner(null);
             setIsBannerModalOpen(false);
         } catch (err: any) {
@@ -889,7 +955,10 @@ export default function AdminDashboard() {
             description: b.description || '',
             position: b.position || 'home',
             imageUrl: b.image_path || '',
+            mobileImageUrl: b.mobile_image_path || '',
             mediaType: b.mediaType || 'image',
+            mobileMediaType: b.mobileMediaType || b.mediaType || 'image',
+            ctaLink: b.ctaLink || '/collections',
             displayMode: b.displayMode || 'top',
             objectFit: b.objectFit || 'cover',
             mobileObjectFit: b.mobileObjectFit || 'cover',
@@ -897,7 +966,7 @@ export default function AdminDashboard() {
             heroTextColor: b.heroTextColor || 'white',
             borderRadius: b.borderRadius || '0',
             aspectRatio: b.aspectRatio || '21/9',
-            mobileAspectRatio: b.mobileAspectRatio || '16/9'
+            mobileAspectRatio: b.mobileAspectRatio || '9/16'
         });
         setIsBannerModalOpen(true);
     };
@@ -1605,7 +1674,7 @@ export default function AdminDashboard() {
                             </div>
                         )}
                         {activeTab === 'categories' && (
-                            <div className="flex gap-3">
+                            <div className="flex flex-wrap gap-3">
                                 <motion.button
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
@@ -1614,6 +1683,16 @@ export default function AdminDashboard() {
                                 >
                                     <Plus size={16} />
                                     Add Category
+                                </motion.button>
+                                <motion.button
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    onClick={handleSyncSilverAndGifting}
+                                    disabled={isSyncingSilverCats}
+                                    className="px-6 py-4 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold rounded-2xl text-xs flex items-center gap-2 uppercase tracking-widest shadow-xl shadow-amber-600/20"
+                                >
+                                    <Sparkles size={16} />
+                                    {isSyncingSilverCats ? 'Syncing Firestore...' : 'Sync Silver & Gifting'}
                                 </motion.button>
                                 <motion.button
                                     whileHover={{ scale: 1.02 }}
@@ -2560,59 +2639,191 @@ export default function AdminDashboard() {
 
                     {/* Categories Tab */}
                     {activeTab === 'categories' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <AnimatePresence>
-                                {categories.map((c, idx) => (
-                                    <motion.div
-                                        key={c.id}
-                                        initial={{ opacity: 0, scale: 0.9 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 0.9 }}
-                                        transition={{ delay: idx * 0.05 }}
-                                        whileHover={{ y: -5 }}
-                                        className="bg-white border border-gold/10 p-8 rounded-3xl flex justify-between items-center group hover:border-gold/30 transition-all shadow-sm relative overflow-hidden"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            {c.imageUrl ? (
-                                                <div className="w-16 h-16 rounded-full overflow-hidden border border-gold/20 flex-shrink-0">
-                                                    <DriveImage src={c.imageUrl} alt={c.name} className="w-full h-full object-cover" />
+                        <div className="space-y-4">
+                            {categories.filter(c => !c.parentId).map((mainCat) => {
+                                const subCats = categories.filter(c => c.parentId === mainCat.id);
+                                const isExpanded = !!expandedCategoryIds[mainCat.id];
+                                return (
+                                    <div key={mainCat.id} className="bg-white border border-gold/15 rounded-3xl shadow-sm overflow-hidden">
+                                        <div className="p-6 flex flex-wrap justify-between items-center gap-4 hover:bg-gold/[0.02] transition-colors">
+                                            <div className="flex items-center gap-4">
+                                                {mainCat.imageUrl ? (
+                                                    <div className="w-14 h-14 rounded-full overflow-hidden border border-gold/20 flex-shrink-0">
+                                                        <DriveImage src={mainCat.imageUrl} alt={mainCat.name} className="w-full h-full object-cover" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="w-14 h-14 rounded-full bg-gold/5 flex items-center justify-center text-gold/40 flex-shrink-0">
+                                                        <Grid size={22} />
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <h4 className="font-serif text-xl text-charcoal">{mainCat.name}</h4>
+                                                        <span className="px-2.5 py-0.5 rounded-full bg-gold/10 text-gold text-[10px] font-bold uppercase tracking-wider">
+                                                            {getCategoryProductCount(mainCat.id)} products
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[10px] text-charcoal/40 uppercase tracking-widest">{mainCat.slug}</p>
                                                 </div>
-                                            ) : (
-                                                <div className="w-16 h-16 rounded-full bg-gold/5 flex items-center justify-center text-gold/40 flex-shrink-0">
-                                                    <Grid size={24} />
-                                                </div>
-                                            )}
-                                            <div>
-                                                <h4 className="font-serif text-xl mb-1 text-charcoal">{c.name}</h4>
-                                                <p className="text-[10px] text-charcoal/30 uppercase tracking-widest">{c.slug}</p>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setEditingCategory(null);
+                                                        setNewCategory({ name: '', slug: '', imageUrl: '', parentId: mainCat.id });
+                                                        setIsCategoryModalOpen(true);
+                                                    }}
+                                                    className="px-3 py-2 rounded-xl border border-gold/25 bg-white hover:bg-gold/10 text-gold text-[11px] font-bold flex items-center gap-1.5 transition-all"
+                                                    title="Add subsection under this category"
+                                                >
+                                                    <Plus size={14} />
+                                                    Add Subsection
+                                                </button>
+                                                {subCats.length > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleCategoryExpand(mainCat.id)}
+                                                        className="px-4 py-2.5 rounded-xl border border-gold/20 bg-gold/5 hover:bg-gold/10 text-charcoal text-xs font-bold flex items-center gap-2 transition-all"
+                                                    >
+                                                        {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                                        {isExpanded ? 'Hide' : 'Open'} Subsections ({subCats.length})
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setEditingCategory(mainCat);
+                                                        setIsCategoryModalOpen(true);
+                                                    }}
+                                                    className="p-3 text-gold hover:bg-gold/10 rounded-xl transition-all"
+                                                    title="Edit category"
+                                                >
+                                                    <Edit3 size={18} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteCategory(mainCat)}
+                                                    className="p-3 text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                                    title="Delete category"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <motion.button
-                                                whileHover={{ scale: 1.1, rotate: -10 }}
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={() => {
-                                                    setEditingCategory(c);
-                                                    setIsCategoryModalOpen(true);
-                                                }}
-                                                className="p-3 text-gold hover:bg-gold/10 rounded-xl transition-all"
-                                                title="Edit category"
-                                            >
-                                                <Edit3 size={18} />
-                                            </motion.button>
-                                            <motion.button
-                                                whileHover={{ scale: 1.1, rotate: 10 }}
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={() => handleDeleteCategory(c)}
-                                                className="p-3 text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                                                title="Delete category"
-                                            >
-                                                <Trash2 size={18} />
-                                            </motion.button>
-                                        </div>
-                                    </motion.div>
-                                ))}
-                            </AnimatePresence>
+
+                                        {isExpanded && subCats.length > 0 && (
+                                            <div className="border-t border-gold/10 bg-[#faf8f5] px-6 py-4 space-y-3">
+                                                {subCats.map((subCat) => {
+                                                    const grandChildCats = categories.filter(c => c.parentId === subCat.id);
+                                                    const isSubExpanded = !!expandedCategoryIds[subCat.id];
+                                                    return (
+                                                        <div key={subCat.id} className="bg-white border border-gold/10 rounded-2xl overflow-hidden">
+                                                            <div className="px-5 py-3.5 flex flex-wrap justify-between items-center gap-3">
+                                                                <div className="flex items-center gap-3">
+                                                                    <span className="text-gold font-bold text-sm">└</span>
+                                                                    <div>
+                                                                        <div className="flex items-center gap-2">
+                                                                            <h5 className="font-semibold text-sm text-charcoal">{subCat.name}</h5>
+                                                                            <span className="px-2 py-0.5 rounded-full bg-gold/10 text-gold text-[9px] font-bold">
+                                                                                {getCategoryProductCount(subCat.id)} products
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="text-[10px] text-charcoal/40 uppercase tracking-wider">{subCat.slug}</p>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setEditingCategory(null);
+                                                                            setNewCategory({ name: '', slug: '', imageUrl: '', parentId: subCat.id });
+                                                                            setIsCategoryModalOpen(true);
+                                                                        }}
+                                                                        className="px-2.5 py-1.5 rounded-lg border border-gold/25 bg-white hover:bg-gold/10 text-gold text-[10px] font-bold flex items-center gap-1 transition-all"
+                                                                        title="Add item under this subsection"
+                                                                    >
+                                                                        <Plus size={12} />
+                                                                        Add Item
+                                                                    </button>
+                                                                    {grandChildCats.length > 0 && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => toggleCategoryExpand(subCat.id)}
+                                                                            className="px-3 py-1.5 rounded-lg border border-gold/20 bg-gold/5 hover:bg-gold/10 text-charcoal text-[11px] font-bold flex items-center gap-1.5 transition-all"
+                                                                        >
+                                                                            {isSubExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                                                                            {isSubExpanded ? 'Hide' : 'Open'} Subsections ({grandChildCats.length})
+                                                                        </button>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setEditingCategory(subCat);
+                                                                            setIsCategoryModalOpen(true);
+                                                                        }}
+                                                                        className="p-2 text-gold hover:bg-gold/10 rounded-lg transition-all"
+                                                                        title="Edit subcategory"
+                                                                    >
+                                                                        <Edit3 size={15} />
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDeleteCategory(subCat)}
+                                                                        className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                                        title="Delete subcategory"
+                                                                    >
+                                                                        <Trash2 size={15} />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+
+                                                            {isSubExpanded && grandChildCats.length > 0 && (
+                                                                <div className="border-t border-gold/10 bg-[#faf8f5] px-5 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                                                    {grandChildCats.map((leaf) => (
+                                                                        <div key={leaf.id} className="bg-white border border-gold/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                                                            <div>
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <p className="text-xs font-semibold text-charcoal">{leaf.name}</p>
+                                                                                    <span className="px-1.5 py-0.5 rounded-full bg-gold/10 text-gold text-[9px] font-bold">
+                                                                                        {getCategoryProductCount(leaf.id)}
+                                                                                    </span>
+                                                                                </div>
+                                                                                <p className="text-[9px] text-charcoal/40 uppercase tracking-wider">{leaf.slug}</p>
+                                                                            </div>
+                                                                            <div className="flex items-center gap-1">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => {
+                                                                                        setEditingCategory(leaf);
+                                                                                        setIsCategoryModalOpen(true);
+                                                                                    }}
+                                                                                    className="p-1.5 text-gold hover:bg-gold/10 rounded-lg"
+                                                                                    title="Edit"
+                                                                                >
+                                                                                    <Edit3 size={13} />
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => handleDeleteCategory(leaf)}
+                                                                                    className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                                                                                    title="Delete"
+                                                                                >
+                                                                                    <Trash2 size={13} />
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
 
@@ -2627,6 +2838,18 @@ export default function AdminDashboard() {
                                         ) : (
                                             <DriveImage src={b.image_path} className="w-full h-full object-cover" alt={b.title || "Banner Image"} />
                                         )}
+                                        {b.mobile_image_path && (
+                                            <div className="absolute bottom-3 left-3 w-12 aspect-[9/16] rounded-lg overflow-hidden border-2 border-white shadow-lg bg-zinc-900" title="Phone 9:16 Banner">
+                                                {b.mobileMediaType === 'video' ? (
+                                                    <HLSVideo src={b.mobile_image_path} className="w-full h-full object-cover" objectFit="cover" />
+                                                ) : (
+                                                    <DriveImage src={b.mobile_image_path} className="w-full h-full object-cover" alt={`${b.title || 'Banner'} Mobile`} />
+                                                )}
+                                            </div>
+                                        )}
+                                        <span className="absolute top-4 left-4 px-2.5 py-1 bg-black/65 text-white rounded-full text-[9px] font-bold uppercase tracking-wider">
+                                            21:9 {b.mobile_image_path ? '• 9:16 Phone' : ''}
+                                        </span>
                                         <div className="absolute top-4 right-4 flex gap-2">
                                             <button onClick={() => handleEditBanner(b)} className="p-3 bg-white/90 hover:bg-white text-gold rounded-full transition-all shadow-md">
                                                 <Edit3 size={16} />
@@ -2962,24 +3185,103 @@ export default function AdminDashboard() {
                                 </div>
                                 <div className="col-span-2 space-y-2">
                                     <label className="text-[10px] font-bold uppercase text-charcoal/40 font-medium">Select Categories</label>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-4 bg-white border border-gold/10 rounded-2xl max-h-48 overflow-y-auto">
-                                        {categories.map((c) => (
-                                            <label key={c.id} className="flex items-center gap-2 text-xs text-charcoal hover:text-gold cursor-pointer py-1">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedCategoryIdsForm.includes(c.id)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            setSelectedCategoryIdsForm([...selectedCategoryIdsForm, c.id]);
-                                                        } else {
-                                                            setSelectedCategoryIdsForm(selectedCategoryIdsForm.filter(id => id !== c.id));
-                                                        }
-                                                    }}
-                                                    className="rounded text-gold focus:ring-gold"
-                                                />
-                                                {c.parentId && "— "} {c.name}
-                                            </label>
-                                        ))}
+                                    <div className="p-4 bg-white border border-gold/10 rounded-2xl max-h-64 overflow-y-auto space-y-2">
+                                        {categories.filter(c => !c.parentId).map((mainCat) => {
+                                            const subCats = categories.filter(c => c.parentId === mainCat.id);
+                                            const isExpanded = !!expandedCategoryIds[`form-${mainCat.id}`];
+                                            return (
+                                                <div key={mainCat.id} className="border border-gold/10 rounded-xl p-2.5 bg-[#faf8f5]/50">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <label className="flex items-center gap-2 text-xs font-semibold text-charcoal hover:text-gold cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedCategoryIdsForm.includes(mainCat.id)}
+                                                                onChange={(e) => {
+                                                                    if (e.target.checked) {
+                                                                        setSelectedCategoryIdsForm([...selectedCategoryIdsForm, mainCat.id]);
+                                                                    } else {
+                                                                        setSelectedCategoryIdsForm(selectedCategoryIdsForm.filter(id => id !== mainCat.id));
+                                                                    }
+                                                                }}
+                                                                className="rounded text-gold focus:ring-gold"
+                                                            />
+                                                            {mainCat.name}
+                                                        </label>
+                                                        {subCats.length > 0 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleCategoryExpand(`form-${mainCat.id}`)}
+                                                                className="text-[10px] font-bold text-gold hover:underline flex items-center gap-1"
+                                                            >
+                                                                {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                                                                {isExpanded ? 'Hide' : 'Subsections'} ({subCats.length})
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    {isExpanded && subCats.length > 0 && (
+                                                        <div className="mt-2 pl-5 space-y-1.5 border-l-2 border-gold/20">
+                                                            {subCats.map((subCat) => {
+                                                                const leafCats = categories.filter(c => c.parentId === subCat.id);
+                                                                const isSubExpanded = !!expandedCategoryIds[`form-${subCat.id}`];
+                                                                return (
+                                                                    <div key={subCat.id} className="space-y-1">
+                                                                        <div className="flex items-center justify-between gap-2">
+                                                                            <label className="flex items-center gap-2 text-xs text-charcoal hover:text-gold cursor-pointer">
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    checked={selectedCategoryIdsForm.includes(subCat.id)}
+                                                                                    onChange={(e) => {
+                                                                                        if (e.target.checked) {
+                                                                                            setSelectedCategoryIdsForm([...selectedCategoryIdsForm, subCat.id]);
+                                                                                        } else {
+                                                                                            setSelectedCategoryIdsForm(selectedCategoryIdsForm.filter(id => id !== subCat.id));
+                                                                                        }
+                                                                                    }}
+                                                                                    className="rounded text-gold focus:ring-gold"
+                                                                                />
+                                                                                {subCat.name}
+                                                                            </label>
+                                                                            {leafCats.length > 0 && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => toggleCategoryExpand(`form-${subCat.id}`)}
+                                                                                    className="text-[10px] font-bold text-charcoal/60 hover:text-gold flex items-center gap-1"
+                                                                                >
+                                                                                    {isSubExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                                                                                    {leafCats.length}
+                                                                                </button>
+                                                                            )}
+                                                                        </div>
+                                                                        {isSubExpanded && leafCats.length > 0 && (
+                                                                            <div className="pl-5 grid grid-cols-2 gap-1 border-l border-gold/20">
+                                                                                {leafCats.map((leaf) => (
+                                                                                    <label key={leaf.id} className="flex items-center gap-1.5 text-[11px] text-charcoal/80 hover:text-gold cursor-pointer py-0.5">
+                                                                                        <input
+                                                                                            type="checkbox"
+                                                                                            checked={selectedCategoryIdsForm.includes(leaf.id)}
+                                                                                            onChange={(e) => {
+                                                                                                if (e.target.checked) {
+                                                                                                    setSelectedCategoryIdsForm([...selectedCategoryIdsForm, leaf.id]);
+                                                                                                } else {
+                                                                                                    setSelectedCategoryIdsForm(selectedCategoryIdsForm.filter(id => id !== leaf.id));
+                                                                                                }
+                                                                                            }}
+                                                                                            className="rounded text-gold focus:ring-gold"
+                                                                                        />
+                                                                                        {leaf.name}
+                                                                                    </label>
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                                 <div className="col-span-2 space-y-2">
@@ -3002,6 +3304,7 @@ export default function AdminDashboard() {
                                         <option value="unisex">Unisex</option>
                                         <option value="men">Men</option>
                                         <option value="female">Women</option>
+                                        <option value="kids">Kids</option>
                                     </select>
                                 </div>
                                 <div className="space-y-2">
@@ -3365,8 +3668,13 @@ export default function AdminDashboard() {
                                         className="w-full bg-white border border-gold/10 rounded-2xl p-4 focus:border-gold outline-none"
                                     >
                                         <option value="">— None (Top-Level Category) —</option>
-                                        {categories.filter(c => !c.parentId && c.id !== editingCategory?.id).map(c => (
-                                            <option key={c.id} value={c.id}>{c.name}</option>
+                                        {categories.filter(c => !c.parentId && c.id !== editingCategory?.id).map(mainCat => (
+                                            <React.Fragment key={mainCat.id}>
+                                                <option value={mainCat.id}>{mainCat.name}</option>
+                                                {categories.filter(sub => sub.parentId === mainCat.id && sub.id !== editingCategory?.id).map(sub => (
+                                                    <option key={sub.id} value={sub.id}>— {mainCat.name} › {sub.name}</option>
+                                                ))}
+                                            </React.Fragment>
                                         ))}
                                     </select>
                                 </div>
@@ -3417,7 +3725,7 @@ export default function AdminDashboard() {
                         >
                             <button
                                 type="button"
-                                onClick={() => { setIsBannerModalOpen(false); setEditingBanner(null); setNewBanner({ title: '', description: '', position: 'home', imageUrl: '', mediaType: 'image', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '16/9' }); }}
+                                onClick={() => { setIsBannerModalOpen(false); setEditingBanner(null); setNewBanner({ title: '', description: '', position: 'home', imageUrl: '', mobileImageUrl: '', mediaType: 'image', mobileMediaType: 'image', ctaLink: '/collections', displayMode: 'top', objectFit: 'cover', mobileObjectFit: 'cover', hideHeroText: false, heroTextColor: 'white', borderRadius: '0', aspectRatio: '21/9', mobileAspectRatio: '9/16' }); }}
                                 className="absolute top-6 md:top-8 right-6 md:right-8 text-charcoal/20 hover:text-charcoal transition-colors"
                             >
                                 <X size={24} />
@@ -3559,14 +3867,51 @@ export default function AdminDashboard() {
                                     <label htmlFor="hideHeroText" className="text-xs font-bold uppercase text-charcoal/60 tracking-wider cursor-pointer">Hide Entire Hero Text Block</label>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-bold uppercase text-charcoal/40">Media URL</label>
+                                    <label className="text-[10px] font-bold uppercase text-charcoal/40">Laptop / Desktop Link (21:9)</label>
                                     <input
                                         type="text"
                                         value={newBanner.imageUrl}
                                         onChange={(e) => setNewBanner({ ...newBanner, imageUrl: formatImageUrl(e.target.value, newBanner.mediaType === 'video') })}
                                         className="w-full bg-white border border-gold/10 rounded-2xl p-4 focus:border-gold outline-none text-sm"
-                                        placeholder="Google Drive link or raw media URL"
+                                        placeholder="21:9 Desktop image or video URL (Google Drive / raw URL)"
                                         required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[10px] font-bold uppercase text-charcoal/40">Phone / Mobile Link (9:16)</label>
+                                        <select
+                                            value={newBanner.mobileMediaType}
+                                            onChange={(e) => {
+                                                const isVideo = e.target.value === 'video';
+                                                setNewBanner({
+                                                    ...newBanner,
+                                                    mobileMediaType: e.target.value,
+                                                    mobileImageUrl: formatImageUrl(newBanner.mobileImageUrl, isVideo)
+                                                });
+                                            }}
+                                            className="bg-white border border-gold/10 rounded-lg px-2 py-1 text-[10px] font-bold text-charcoal outline-none"
+                                        >
+                                            <option value="image">Phone: Image</option>
+                                            <option value="video">Phone: Video</option>
+                                        </select>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={newBanner.mobileImageUrl}
+                                        onChange={(e) => setNewBanner({ ...newBanner, mobileImageUrl: formatImageUrl(e.target.value, newBanner.mobileMediaType === 'video') })}
+                                        className="w-full bg-white border border-gold/10 rounded-2xl p-4 focus:border-gold outline-none text-sm"
+                                        placeholder="9:16 Phone image or video URL (optional, falls back to desktop)"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold uppercase text-charcoal/40">Button / Target Link</label>
+                                    <input
+                                        type="text"
+                                        value={newBanner.ctaLink}
+                                        onChange={(e) => setNewBanner({ ...newBanner, ctaLink: e.target.value })}
+                                        className="w-full bg-white border border-gold/10 rounded-2xl p-4 focus:border-gold outline-none text-sm"
+                                        placeholder="/collections or /collections?category=..."
                                     />
                                 </div>
                             </div>

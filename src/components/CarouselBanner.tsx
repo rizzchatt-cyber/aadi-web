@@ -8,8 +8,10 @@ interface Banner {
     id: string;
     title: string;
     image_path: string;
+    mobile_image_path?: string;
     link?: string;
     mediaType?: 'image' | 'video';
+    mobileMediaType?: 'image' | 'video';
     objectFit?: 'cover' | 'contain' | 'fill';
     mobileObjectFit?: 'cover' | 'contain' | 'fill';
     borderRadius?: string;
@@ -44,12 +46,17 @@ export default function CarouselBanner({ banners, showTitles = true, forceSharp 
         <div
             className="relative w-full bg-white overflow-hidden group transition-all duration-500 shadow-sm"
             style={{
-                aspectRatio: (window.innerWidth < 768 ? (firstBanner?.mobileAspectRatio || firstBanner?.aspectRatio || '16/9') : (firstBanner?.aspectRatio || '21/9')).replace('/', ' / '),
+                aspectRatio: (window.innerWidth < 768 ? (firstBanner?.mobileAspectRatio || '9/16') : (firstBanner?.aspectRatio || '21/9')).replace('/', ' / '),
                 borderRadius: forceSharp ? '0' : `${firstBanner?.borderRadius || 12}px`
             } as any}
         >
             {/* Preload all banner images at once - native CSS transition, no framer */}
-            {banners.map((banner, idx) => (
+            {banners.map((banner, idx) => {
+                const isMobile = window.innerWidth < 768;
+                const activeSrc = isMobile ? (banner.mobile_image_path || banner.image_path) : banner.image_path;
+                const activeType = isMobile ? (banner.mobileMediaType || banner.mediaType) : banner.mediaType;
+                const activeFit = (isMobile ? (banner.mobileObjectFit || banner.objectFit) : banner.objectFit) || 'cover';
+                return (
                 <div
                     key={banner.id || idx}
                     className="absolute inset-0 w-full h-full"
@@ -59,24 +66,24 @@ export default function CarouselBanner({ banners, showTitles = true, forceSharp 
                         pointerEvents: idx === currentIndex ? 'auto' : 'none',
                     }}
                 >
-                    {banner.mediaType === 'video' ? (
+                    {activeType === 'video' ? (
                         <HLSVideo
-                            src={banner.image_path}
-                            objectFit={(window.innerWidth < 768 ? (banner.mobileObjectFit || banner.objectFit) : banner.objectFit) || 'cover'}
+                            src={activeSrc}
+                            objectFit={activeFit}
                             className="w-full h-full"
                             onLoaded={() => setLoaded(p => ({ ...p, [idx]: true }))}
                             style={{ 
-                                objectFit: (window.innerWidth < 768 ? (banner.mobileObjectFit || banner.objectFit) : banner.objectFit) || 'cover'
+                                objectFit: activeFit
                             }}
                         />
                     ) : (
                         <LazyImage
-                            src={getOptimizedImageUrl(banner.image_path) || 'https://placehold.co/1200x400?text=Aadityas+Aura'}
+                            src={getOptimizedImageUrl(activeSrc) || 'https://placehold.co/1200x400?text=Aadityas+Aura'}
                             alt={banner.title}
                             hero={idx === 0}
                             className="w-full h-full"
                             style={{ 
-                                objectFit: (window.innerWidth < 768 ? (banner.mobileObjectFit || banner.objectFit) : banner.objectFit) || 'cover'
+                                objectFit: activeFit
                             } as any}
                             onLoad={() => setLoaded(p => ({ ...p, [idx]: true }))}
                             onError={(e) => {
@@ -99,7 +106,8 @@ export default function CarouselBanner({ banners, showTitles = true, forceSharp 
                         </div>
                     )}
                 </div>
-            ))}
+                );
+            })}
 
             {banners.length > 1 && (
                 <>

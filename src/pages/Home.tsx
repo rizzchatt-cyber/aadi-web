@@ -5,6 +5,7 @@ import { db } from '../firebase/config';
 import { collection, onSnapshot, query, orderBy, limit, where, addDoc } from 'firebase/firestore';
 import DriveImage from '../components/DriveImage';
 import ProgressiveImage from '../components/ProgressiveImage';
+import HLSVideo from '../components/HLSVideo';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { getCategoryDisplayImages, sortCategoriesByPriority } from '../utils/collectionImages';
@@ -146,12 +147,41 @@ export default function Home() {
     };
   }, []);
 
+  const activeSlides = banners.length > 0
+    ? banners.map((b) => ({
+        desktop: b.image_path,
+        desktopLqip: undefined as string | undefined,
+        mobile: b.mobile_image_path || b.image_path,
+        mobileLqip: undefined as string | undefined,
+        alt: b.title || "Aaditya's Aura",
+        tagline: b.description || b.title || 'Pure Gold. Royal Attar. Timeless Aura.',
+        ctaHref: b.ctaLink || '/collections',
+        mediaType: b.mediaType || 'image',
+        mobileMediaType: b.mobileMediaType || b.mediaType || 'image',
+        objectFit: b.objectFit || 'cover',
+        mobileObjectFit: b.mobileObjectFit || 'cover',
+        hideHeroText: Boolean(b.hideHeroText),
+      }))
+    : HERO_SLIDES.map((s) => ({
+        ...s,
+        mediaType: 'image' as const,
+        mobileMediaType: 'image' as const,
+        objectFit: 'cover' as const,
+        mobileObjectFit: 'cover' as const,
+        hideHeroText: false,
+      }));
+
   useEffect(() => {
+    if (activeSlides.length <= 1) return;
     const id = window.setInterval(() => {
-      setHeroIdx((i) => (i + 1) % HERO_SLIDES.length);
+      setHeroIdx((i) => (i + 1) % activeSlides.length);
     }, 4500);
     return () => window.clearInterval(id);
-  }, []);
+  }, [activeSlides.length]);
+
+  useEffect(() => {
+    if (heroIdx >= activeSlides.length) setHeroIdx(0);
+  }, [activeSlides.length, heroIdx]);
 
   const rawTopCategories = categories.filter((c: any) => !c.parentId || c.parentId === '');
   const hasDiamond = rawTopCategories.some((c: any) => /diamond|dimond/i.test(c.name || ''));
@@ -192,63 +222,87 @@ export default function Home() {
 
   return (
     <div>
-      {/* HERO — AUTO-CHANGING CAROUSEL (9:16 ON PHONE, FULL 16:9 WITHOUT CROP ON DESKTOP) */}
-      <section className="relative aspect-[9/16] sm:aspect-video w-full flex items-end overflow-hidden bg-[#141414]">
-        {HERO_SLIDES.map((slide, idx) => (
+      {/* HERO — AUTO-CHANGING CAROUSEL (9:16 ON PHONE, 21:9 ON DESKTOP, PERFECT CROP) */}
+      <section className="relative aspect-[9/16] sm:aspect-[21/9] w-full flex items-end overflow-hidden bg-[#141414]">
+        {activeSlides.map((slide, idx) => (
           <div
-            key={slide.desktop}
+            key={`${slide.desktop}-${idx}`}
             className={`absolute inset-0 transition-opacity duration-700 ${
               heroIdx === idx ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
             }`}
           >
             <div className="block sm:hidden w-full h-full">
-              <ProgressiveImage
-                src={slide.mobile}
-                lqipSrc={slide.mobileLqip}
-                alt={slide.alt}
-                className="w-full h-full object-contain object-center"
-                priority={idx === 0}
-              />
+              {slide.mobileMediaType === 'video' ? (
+                <HLSVideo
+                  src={slide.mobile}
+                  className="w-full h-full"
+                  objectFit={slide.mobileObjectFit || 'cover'}
+                />
+              ) : (
+                <ProgressiveImage
+                  src={slide.mobile}
+                  lqipSrc={slide.mobileLqip}
+                  alt={slide.alt}
+                  className={`w-full h-full object-center ${
+                    slide.mobileObjectFit === 'contain' ? 'object-contain' : slide.mobileObjectFit === 'fill' ? 'object-fill' : 'object-cover'
+                  }`}
+                  priority={idx === 0}
+                />
+              )}
             </div>
             <div className="hidden sm:block w-full h-full">
-              <ProgressiveImage
-                src={slide.desktop}
-                lqipSrc={slide.desktopLqip}
-                alt={slide.alt}
-                className="w-full h-full object-contain object-center"
-                priority={idx === 0}
-              />
+              {slide.mediaType === 'video' ? (
+                <HLSVideo
+                  src={slide.desktop}
+                  className="w-full h-full"
+                  objectFit={slide.objectFit || 'cover'}
+                />
+              ) : (
+                <ProgressiveImage
+                  src={slide.desktop}
+                  lqipSrc={slide.desktopLqip}
+                  alt={slide.alt}
+                  className={`w-full h-full object-center ${
+                    slide.objectFit === 'contain' ? 'object-contain' : slide.objectFit === 'fill' ? 'object-fill' : 'object-cover'
+                  }`}
+                  priority={idx === 0}
+                />
+              )}
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
           </div>
         ))}
 
-        <div className="relative z-10 text-white px-6 sm:px-10 pb-10 sm:pb-12 max-w-[540px]">
-          <p className="text-[14px] sm:text-[15px] tracking-[0.14em] uppercase text-white/95 font-medium mb-4 drop-shadow">
-            {HERO_SLIDES[heroIdx].tagline}
-          </p>
-          <Link
-            to={HERO_SLIDES[heroIdx].ctaHref}
-            className="inline-block bg-[#0a0a0a] hover:bg-[#1f1f1f] text-white border border-white/25 font-bold text-[13px] tracking-[0.12em] px-8 py-3.5 rounded-full uppercase transition-colors shadow-lg"
-          >
-            Shop Now
-          </Link>
-        </div>
+        {!activeSlides[heroIdx]?.hideHeroText && (
+          <div className="relative z-10 text-white px-6 sm:px-10 pb-10 sm:pb-12 max-w-[540px]">
+            <p className="text-[14px] sm:text-[15px] tracking-[0.14em] uppercase text-white/95 font-medium mb-4 drop-shadow">
+              {activeSlides[heroIdx]?.tagline}
+            </p>
+            <Link
+              to={activeSlides[heroIdx]?.ctaHref || '/collections'}
+              className="inline-block bg-[#0a0a0a] hover:bg-[#1f1f1f] text-white border border-white/25 font-bold text-[13px] tracking-[0.12em] px-8 py-3.5 rounded-full uppercase transition-colors shadow-lg"
+            >
+              Shop Now
+            </Link>
+          </div>
+        )}
 
         {/* Slide Indicator Dots */}
-        <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
-          {HERO_SLIDES.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              aria-label={`Show hero slide ${idx + 1}`}
-              onClick={() => setHeroIdx(idx)}
-              className={`h-2 rounded-full border-0 cursor-pointer transition-all ${
-                heroIdx === idx ? 'w-7 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-              }`}
-            />
-          ))}
-        </div>
+        {activeSlides.length > 1 && (
+          <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
+            {activeSlides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Show hero slide ${idx + 1}`}
+                onClick={() => setHeroIdx(idx)}
+                className={`h-2 rounded-full border-0 cursor-pointer transition-all ${
+                  heroIdx === idx ? 'w-7 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ALL CATEGORIES — SINGLE-ROW SCROLLER ON MOBILE & DESKTOP WITH SKELETON + BOTTOM SCROLL INDICATOR */}
