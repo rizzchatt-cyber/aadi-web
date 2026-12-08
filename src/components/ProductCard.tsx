@@ -71,7 +71,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName }) => {
 
         <div className="flex items-center gap-2 mt-1.5">
           {product.priceOnRequest ? (
-            <span className="font-extrabold text-[15px] text-[#0a0a0a]">Price on Request</span>
+            <span className="font-extrabold text-[15px] text-[#0a0a0a]">Discover Price</span>
           ) : (
             <>
               <span className="font-extrabold text-[16px] text-[#0a0a0a]">
@@ -90,4 +90,4 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName }) => {
   );
 };
 
-export default ProductCard;
+export default React.memo(ProductCard);

@@ -45,14 +45,14 @@ export default function DriveImage({ src, alt, className = '', onError, priority
         />
       )}
       {!loaded && !lqipUrl && (
-        <span className="absolute inset-0 bg-[#f5f5f5]" aria-hidden="true" />
+        <span className="absolute inset-0 bg-[#f5f5f5] animate-shimmer" aria-hidden="true" />
       )}
       <LazyImage
         ref={imgRef}
         src={fallbacks[index] || 'https://placehold.co/800x800?text=Product'}
         alt={alt}
         hero={priority}
-        className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         onError={() => {
           if (index < fallbacks.length - 1) {
             setIndex((i) => i + 1);

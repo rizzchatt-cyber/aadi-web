@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import aaPhoto from '../assets/aa.jpeg';
-import logo from '../assets/logo.png';
+const logo = '/logo-gold.png';
 
 interface WhatsAppBottomPopupProps {
   onVisibilityChange?: (visible: boolean) => void;

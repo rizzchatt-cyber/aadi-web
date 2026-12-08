@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import logo from '../assets/logo.png';
+const logo = '/logo-gold.png';
 import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Volume2, VolumeX } from 'lucide-react';

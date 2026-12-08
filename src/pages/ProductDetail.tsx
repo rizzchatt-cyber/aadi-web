@@ -50,25 +50,31 @@ export default function ProductDetail() {
       setActiveImage(0);
       setQty(1);
       try {
-        const localMatch = LOCAL_EXTRA_PRODUCTS.find((p) => p.id === id);
-        if (localMatch) {
-          setProduct(localMatch);
-          setCategoryName(localMatch.categoryName || 'Silver');
-          setLoading(false);
-          return;
-        }
         const snap = await getDoc(doc(db, 'products', id));
+        const localMatch = LOCAL_EXTRA_PRODUCTS.find((p) => p.id === id);
+
         if (!snap.exists()) {
+          if (localMatch) {
+            setProduct(localMatch);
+            setCategoryName(localMatch.categoryName || 'Silver');
+            setLoading(false);
+            return;
+          }
           navigate('/collections');
           return;
         }
         const data = { id: snap.id, ...snap.data() } as any;
         setProduct(data);
 
+        if (data.categoryName) {
+          setCategoryName(data.categoryName);
+        }
         if (data.categoryId) {
-          const catSnap = await getDoc(doc(db, 'categories', data.categoryId));
-          if (catSnap.exists()) {
-            setCategoryName(catSnap.data().name || 'Collection');
+          if (!data.categoryName) {
+            const catSnap = await getDoc(doc(db, 'categories', data.categoryId));
+            if (catSnap.exists()) {
+              setCategoryName(catSnap.data().name || 'Collection');
+            }
           }
           const relQ = query(
             collection(db, 'products'),
@@ -311,7 +317,7 @@ export default function ProductDetail() {
 
           <div className="flex items-center gap-3 my-4">
             {product.priceOnRequest ? (
-              <span className="text-[24px] font-extrabold text-[#0a0a0a]">Price on Request</span>
+              <span className="text-[24px] font-extrabold text-[#0a0a0a]">Discover Price</span>
             ) : (
               <>
                 <span className="text-[26px] font-extrabold text-[#0a0a0a]">

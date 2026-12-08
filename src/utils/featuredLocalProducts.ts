@@ -270,6 +270,20 @@ const NEW_GOLD_PRODUCTS_DATA = [
     desc: 'A striking heavy-gauge men’s gold chain combining sculpted rope links with an intricately textured bead-collar base.\n\n• Bold ceremonial presence with artisanal heritage detailing\n• Crafted for weddings, festive wear, and statement styling\n• Hallmarked purity assurance from Aaditya’s Aura',
     images: ['/product-img/newp_p17_01_signature_studio.webp', '/product-img/newp_p17_03_editorial.webp'],
   },
+  {
+    id: 'silver-p02',
+    gender: 'Unisex',
+    title: 'Minimalist Gold Ball Ear Stud',
+    desc: 'A sleek, mirror-polished spherical gold ear stud crafted for timeless minimal styling.\n\n• Timeless minimal silhouette ideal for single or stacked piercings\n• Lightweight, snag-free everyday comfort\n• Hallmarked purity assurance from Aaditya’s Aura',
+    images: ['/product-img/newp_silver_p02_1.webp'],
+  },
+  {
+    id: 'silver-p04',
+    gender: 'Unisex',
+    title: 'Classic Gold Huggie Kan Ki Bali',
+    desc: 'A smooth, high-gloss gold huggie hoop kan ki bali with a rich warm-gold mirror polish.\n\n• Seamless hinged snap-lock clasp for comfortable 24/7 wear\n• Clean rounded profile suited for men and women\n• Hallmarked purity assurance from Aaditya’s Aura',
+    images: ['/product-img/newp_silver_p04_1.webp', '/product-img/newp_silver_p04_2.webp'],
+  },
 ].map((item, idx) => ({
   id: item.id,
   title: item.title,
@@ -733,25 +747,11 @@ const NEW_SILVER_PRODUCTS_DATA = [
     images: ['/product-img/newp_silver_p01_2.webp', '/product-img/newp_silver_p01_3.webp'],
   },
   {
-    id: 'silver-p02',
-    gender: 'Unisex',
-    title: 'Minimalist Gold-Finish Silver Ball Ear Stud',
-    desc: 'A sleek, mirror-polished spherical ear stud crafted in sterling silver with a warm gold finish.\n\n• Timeless minimal silhouette ideal for single or stacked piercings\n• Lightweight, snag-free everyday comfort\n• Hallmarked purity assurance from Aaditya’s Aura',
-    images: ['/product-img/newp_silver_p02_1.webp'],
-  },
-  {
     id: 'silver-p03',
     gender: 'Men',
     title: 'Pavé CZ J-Hoop Silver Kan Ki Bali',
     desc: 'A contemporary silver kan ki bali pairing a bezel-set top solitaire with a sculpted pavé-CZ curved hoop.\n\n• Secure hinged snap closure for effortless single-ear or pair wear\n• High-sparkle modern take on the classic men’s bali\n• Hallmarked purity assurance from Aaditya’s Aura',
     images: ['/product-img/newp_silver_p03_2.webp', '/product-img/newp_silver_p03_3.webp', '/product-img/newp_silver_ref_03.webp'],
-  },
-  {
-    id: 'silver-p04',
-    gender: 'Unisex',
-    title: 'Classic Gold-Finish Huggie Kan Ki Bali',
-    desc: 'A smooth, high-gloss huggie hoop kan ki bali in sterling silver finished with a rich warm-gold polish.\n\n• Seamless hinged snap-lock clasp for comfortable 24/7 wear\n• Clean rounded profile suited for men and women\n• Hallmarked purity assurance from Aaditya’s Aura',
-    images: ['/product-img/newp_silver_p04_1.webp', '/product-img/newp_silver_p04_2.webp'],
   },
   {
     id: 'silver-p13',
@@ -819,11 +819,12 @@ export const LOCAL_EXTRA_PRODUCTS = [
 ];
 
 export function mergeWithLocalProducts(firestoreProducts: any[]): any[] {
+  const existingIds = new Set(firestoreProducts.map((p) => p.id));
   const existingTitles = new Set(
     firestoreProducts.map((p) => (p.title || '').toLowerCase().trim())
   );
   const extras = LOCAL_EXTRA_PRODUCTS.filter(
-    (lp) => !existingTitles.has(lp.title.toLowerCase().trim())
+    (lp) => !existingIds.has(lp.id) && !existingTitles.has(lp.title.toLowerCase().trim())
   );
   return [...extras, ...firestoreProducts];
 }
