@@ -12,6 +12,68 @@ import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpe
 const CAT_CACHE_KEY = 'aura_home_cats_v1';
 const COLL_PROD_CACHE_KEY = 'aura_collections_prods_v1';
 
+const SILVER_CAT_ID = '1xgNiNC1zl7eUIQwrbhw';
+
+interface SilverSubItem {
+  id: string;
+  name: string;
+  keywords: string[];
+  catIds?: string[];
+}
+
+interface SilverGroup {
+  id: string;
+  name: string;
+  items: SilverSubItem[];
+}
+
+const SILVER_GROUPS: SilverGroup[] = [
+  {
+    id: 'silver-mens',
+    name: 'Mens',
+    items: [
+      { id: 'silver-mens-chain', name: 'Chain', keywords: ['chain'], catIds: ['7S3U8OvKJ9OwWxhJJnQH'] },
+      { id: 'silver-mens-ring', name: 'Ring', keywords: ['ring'] },
+      { id: 'silver-mens-kada', name: 'Kada', keywords: ['kada'] },
+      { id: 'silver-mens-bracelet', name: 'Bracelet', keywords: ['bracelet'] },
+      { id: 'silver-mens-bali', name: 'Bali', keywords: ['bali', 'earring', 'stud'] },
+    ],
+  },
+  {
+    id: 'silver-womens',
+    name: 'Women’s',
+    items: [
+      { id: 'silver-womens-payal', name: 'Payal', keywords: ['payal', 'anklet'], catIds: ['FWkYLKCjRrcQna2r4kE1'] },
+      { id: 'silver-womens-bichiya', name: 'Bichiya', keywords: ['bichiya', 'toe'], catIds: ['UDnRJP9wLDNrtrml8dyj'] },
+      { id: 'silver-womens-chain', name: 'Chain', keywords: ['chain'], catIds: ['DRyDZjcO3Eb2RZ6SqRvl'] },
+      { id: 'silver-womens-ring', name: 'Ring', keywords: ['ring'], catIds: ['OZRIYAM5fEP7LLGP4I8q'] },
+      { id: 'silver-womens-bracelet', name: 'Bracelet', keywords: ['bracelet'], catIds: ['rAGO3KlljH7yN8AWQ3yl'] },
+      { id: 'silver-womens-earrings', name: 'Earrings', keywords: ['earring', 'jhumka', 'stud'] },
+    ],
+  },
+  {
+    id: 'silver-kids',
+    name: 'Kids',
+    items: [
+      { id: 'silver-kids-bichiya', name: 'Bichiya', keywords: ['bichiya', 'kid', 'baby'] },
+      { id: 'silver-kids-payal', name: 'Payal', keywords: ['payal', 'anklet', 'kid', 'baby'] },
+      { id: 'silver-kids-kada', name: 'Kada', keywords: ['kada', 'bangle', 'kid', 'baby'] },
+      { id: 'silver-kids-bracelet', name: 'Bracelet', keywords: ['bracelet', 'nazariya', 'kid', 'baby'] },
+      { id: 'silver-kids-chain', name: 'Chain', keywords: ['chain', 'kid', 'baby'] },
+    ],
+  },
+  {
+    id: 'silver-article',
+    name: 'Silver Article',
+    items: [
+      { id: 'silver-article-lota', name: 'Lota & Glass', keywords: ['lota', 'glass', 'utensil'], catIds: ['iyystKUvf2p98aXqx16b'] },
+      { id: 'silver-article-idol', name: 'Idols & Frames', keywords: ['ganesha', 'idol', 'murti', 'frame', 'chalisa'] },
+      { id: 'silver-article-pooja', name: 'Pooja Thali', keywords: ['thali', 'diya', 'pooja', 'kalash', 'bell'] },
+      { id: 'silver-article-gift', name: 'Gift Articles', keywords: ['gift', 'coin', 'bowl', 'box'], catIds: ['PyJCOwdqabXTqNGy3Viu'] },
+    ],
+  },
+];
+
 export default function Collections() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCat = searchParams.get('category') || 'all';
@@ -35,6 +97,7 @@ export default function Collections() {
   });
   const [activeCategory, setActiveCategory] = useState(initialCat);
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
+  const [activeSilverItem, setActiveSilverItem] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState('featured');
   const [visibleCount, setVisibleCount] = useState(24);
@@ -79,6 +142,7 @@ export default function Collections() {
     setActiveCategory(searchParams.get('category') || 'all');
     setSearchQuery(searchParams.get('q') || '');
     setActiveSubCategory(null);
+    setActiveSilverItem(null);
     setVisibleCount(24);
   }, [searchParams]);
 
@@ -134,12 +198,17 @@ export default function Collections() {
     return sortCategoriesByPriority(combined);
   }, [categories]);
 
-  const subCats = useMemo(
-    () =>
-      activeCategory === 'all'
-        ? []
-        : categories.filter((c) => c.parentId === activeCategory),
-    [categories, activeCategory]
+  const subCats = useMemo(() => {
+    if (activeCategory === 'all') return [];
+    if (activeCategory === SILVER_CAT_ID) {
+      return SILVER_GROUPS.map((g) => ({ id: g.id, name: g.name }));
+    }
+    return categories.filter((c) => c.parentId === activeCategory || c.parent_id === activeCategory);
+  }, [categories, activeCategory]);
+
+  const activeSilverGroup = useMemo(
+    () => (activeCategory === SILVER_CAT_ID ? SILVER_GROUPS.find((g) => g.id === activeSubCategory) || null : null),
+    [activeCategory, activeSubCategory]
   );
 
   const catNameById = useMemo(
@@ -168,6 +237,53 @@ export default function Collections() {
         const pCats: string[] = Array.isArray(p.category_ids) ? p.category_ids : [];
 
         if (activeSubCategory) {
+          const silverGroup = SILVER_GROUPS.find((g) => g.id === activeSubCategory);
+          if (silverGroup) {
+            const isInSilver =
+              pCat === SILVER_CAT_ID ||
+              childIds.includes(pCat) ||
+              pCats.includes(SILVER_CAT_ID) ||
+              childIds.some((cid) => pCats.includes(cid));
+            if (!isInSilver) return false;
+
+            const title = (p.title || '').toLowerCase();
+            const desc = (p.description || '').toLowerCase();
+            const gender = (p.gender || '').toLowerCase();
+
+            // Check specific 2nd-level Silver item if selected
+            if (activeSilverItem) {
+              const subItem = silverGroup.items.find((it) => it.id === activeSilverItem);
+              if (subItem) {
+                const catMatch =
+                  subItem.catIds?.includes(pCat) ||
+                  subItem.catIds?.some((cid) => pCats.includes(cid));
+                const kwMatch = subItem.keywords.some((kw) => title.includes(kw) || desc.includes(kw));
+                if (!catMatch && !kwMatch) return false;
+              }
+            }
+
+            if (silverGroup.id === 'silver-mens') {
+              const isWomens = gender === 'women' || gender === 'female' || title.includes('women') || title.includes('female') || title.includes('ladies') || title.includes('bichiya') || title.includes('payal');
+              const isArticle = title.includes('lota') || title.includes('glass') || title.includes('idol') || title.includes('ganesha');
+              return !isWomens && !isArticle;
+            }
+            if (silverGroup.id === 'silver-womens') {
+              const isMens = gender === 'men' || gender === 'male' || title.includes('men') || title.includes('gents');
+              const isArticle = title.includes('lota') || title.includes('glass') || title.includes('idol') || title.includes('ganesha');
+              return !isMens && !isArticle;
+            }
+            if (silverGroup.id === 'silver-kids') {
+              const isKids = title.includes('kid') || title.includes('baby') || title.includes('child') || gender === 'kids';
+              if (activeSilverItem) return true;
+              return isKids || title.includes('bichiya') || title.includes('payal') || title.includes('kada');
+            }
+            if (silverGroup.id === 'silver-article') {
+              const articleCats = ['iyystKUvf2p98aXqx16b', 'PyJCOwdqabXTqNGy3Viu'];
+              const inArtCat = articleCats.includes(pCat) || articleCats.some((cid) => pCats.includes(cid));
+              const artKeywords = ['lota', 'glass', 'utensil', 'ganesha', 'idol', 'murti', 'frame', 'thali', 'diya', 'pooja', 'kalash', 'coin', 'bowl'];
+              return inArtCat || artKeywords.some((kw) => title.includes(kw) || desc.includes(kw));
+            }
+          }
           return (
             pCat === activeSubCategory ||
             pSub === activeSubCategory ||
@@ -201,7 +317,7 @@ export default function Collections() {
     }
 
     return list;
-  }, [products, categories, activeCategory, activeSubCategory, searchQuery, sortBy, catNameById]);
+  }, [products, categories, activeCategory, activeSubCategory, activeSilverItem, searchQuery, sortBy, catNameById]);
 
   const activeTitle =
     activeCategory === 'all'
@@ -211,6 +327,7 @@ export default function Collections() {
   const handleCategorySelect = (catId: string) => {
     setActiveCategory(catId);
     setActiveSubCategory(null);
+    setActiveSilverItem(null);
     setVisibleCount(24);
     const next = new URLSearchParams(searchParams);
     if (catId === 'all') next.delete('category');
@@ -380,10 +497,10 @@ export default function Collections() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveSubCategory(null)}
+              onClick={() => { setActiveSubCategory(null); setActiveSilverItem(null); setVisibleCount(24); }}
               className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer ${
                 !activeSubCategory
-                  ? 'bg-[#ff6900] text-white border-[#ff6900]'
+                  ? 'bg-[#c2410c] text-white border-[#c2410c]'
                   : 'bg-[#f5f5f5] text-[#0a0a0a] border-transparent hover:border-[#e6e6e6]'
               }`}
             >
@@ -393,14 +510,44 @@ export default function Collections() {
               <button
                 key={sub.id}
                 type="button"
-                onClick={() => setActiveSubCategory(sub.id)}
+                onClick={() => { setActiveSubCategory(sub.id); setActiveSilverItem(null); setVisibleCount(24); }}
                 className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer ${
                   activeSubCategory === sub.id
-                    ? 'bg-[#ff6900] text-white border-[#ff6900]'
+                    ? 'bg-[#c2410c] text-white border-[#c2410c]'
                     : 'bg-[#f5f5f5] text-[#0a0a0a] border-transparent hover:border-[#e6e6e6]'
                 }`}
               >
                 {sub.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeSilverGroup && (
+          <div className="flex flex-wrap items-center gap-2 pl-2 border-l-2 border-[#c2410c]">
+            <button
+              type="button"
+              onClick={() => { setActiveSilverItem(null); setVisibleCount(24); }}
+              className={`px-3 py-1 rounded-full text-[12px] font-semibold border cursor-pointer ${
+                !activeSilverItem
+                  ? 'bg-[#0a0a0a] text-white border-[#0a0a0a]'
+                  : 'bg-white text-[#0a0a0a] border-[#e6e6e6] hover:border-[#0a0a0a]'
+              }`}
+            >
+              All {activeSilverGroup.name}
+            </button>
+            {activeSilverGroup.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => { setActiveSilverItem(item.id); setVisibleCount(24); }}
+                className={`px-3 py-1 rounded-full text-[12px] font-semibold border cursor-pointer ${
+                  activeSilverItem === item.id
+                    ? 'bg-[#0a0a0a] text-white border-[#0a0a0a]'
+                    : 'bg-white text-[#0a0a0a] border-[#e6e6e6] hover:border-[#0a0a0a]'
+                }`}
+              >
+                {item.name}
               </button>
             ))}
           </div>
@@ -469,7 +616,7 @@ export default function Collections() {
               <ProductCard
                 key={prod.id}
                 product={prod}
-                categoryName={catNameById.get(prod.categoryId || prod.category_id) || prod.categoryName}
+                categoryName={prod.categoryName || catNameById.get(prod.categoryId || prod.category_id)}
               />
             ))}
           </div>

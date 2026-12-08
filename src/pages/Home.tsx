@@ -365,7 +365,7 @@ export default function Home() {
                 <ProductCard
                   key={prod.id}
                   product={prod}
-                  categoryName={catNameById.get(prod.categoryId || prod.category_id) || prod.categoryName}
+                  categoryName={prod.categoryName || catNameById.get(prod.categoryId || prod.category_id)}
                 />
               ))}
         </div>
