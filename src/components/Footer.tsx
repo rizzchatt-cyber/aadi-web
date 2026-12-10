@@ -46,6 +46,11 @@ export default function Footer() {
           </h2>
           <ul className="list-none space-y-2.5 text-[14px]">
             <li>
+              <a href="/SignatureCollection/index.html" className="hover:text-white transition-colors">
+                Signature Collection
+              </a>
+            </li>
+            <li>
               <Link to="/collections" className="hover:text-white transition-colors">
                 New Arrivals
               </Link>
@@ -112,7 +117,7 @@ export default function Footer() {
 
       <div className="border-t border-[#2a2a2a] mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#888888] max-w-[1100px] mx-auto">
         <div className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="Aaditya's Aura" className="w-7 h-7 rounded-full object-contain bg-white/10 p-0.5" />
+          <img src="/logo-gold.png" alt="Aaditya's Aura" className="w-7 h-7 rounded-full object-contain bg-white/10 p-0.5" />
           <span className="font-bold tracking-[0.12em] text-white text-[12px] uppercase">Aaditya&apos;s Aura</span>
         </div>
         <div>

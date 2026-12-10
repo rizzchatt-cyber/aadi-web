@@ -13,11 +13,11 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2" />
   <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7Z1xlFQ.woff2" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parisienne&display=swap" />
-  <link rel="preload" as="image" href="logo.png" />
-  <link rel="preload" as="image" href="royal_saffron_bottle_nobg.png" />
-  <link rel="preload" as="image" href="Max_a_remove_bg_or_white_i.png" />
-  <link rel="preload" as="image" href="dark night.png" />
-  <link rel="preload" as="image" href="aura.png" />
+  <link rel="preload" as="image" href="/SignatureCollection/logo.webp" />
+  <link rel="preload" as="image" href="/SignatureCollection/royal_saffron_bottle_nobg.webp" />
+  <link rel="preload" as="image" href="/SignatureCollection/Max_a_remove_bg_or_white_i.webp" />
+  <link rel="preload" as="image" href="/SignatureCollection/dark night.webp" />
+  <link rel="preload" as="image" href="/SignatureCollection/aura.webp" />
   <style>
     @font-face {
       font-family: 'Poppins';
@@ -276,10 +276,13 @@
     }
 
     .logo {
+      position: relative;
+      z-index: 10;
       display: inline-flex;
       align-items: center;
       gap: calc(12 * var(--n));
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .logo-img {
@@ -287,7 +290,8 @@
       width: auto;
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.22));
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 4px rgba(0, 0, 0, 0.35));
     }
 
     .logo-text {
@@ -559,7 +563,7 @@
       height: 64px;
       width: auto;
       object-fit: contain;
-      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.3));
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.5));
     }
 
     .loader-title {
@@ -615,7 +619,7 @@
 <body class="is-pre-reveal">
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading Signature Collection">
     <div class="loader-brand">
-      <img src="logo.png" alt="Aaditya's Aura" class="loader-logo" />
+      <img src="/SignatureCollection/logo.webp" alt="Aaditya's Aura" class="loader-logo" />
       <div class="loader-title">Aaditya's Aura</div>
     </div>
     <div class="loader-spinner" aria-hidden="true"></div>
@@ -627,7 +631,7 @@
   <div class="ui-layer" id="uiLayer">
     <header class="nav-header">
       <a href="https://www.aadityasaura.com" class="logo reveal-ui" id="logoLink">
-        <img src="logo.png" alt="Aaditya's Aura" class="logo-img" />
+        <img src="/SignatureCollection/logo.webp" alt="Aaditya's Aura" class="logo-img" />
         <span class="logo-text">Aaditya's Aura</span>
       </a>
 
@@ -664,7 +668,7 @@
         {
           name: 'Royal Saffron',
           bg: '#F0B84D',
-          sheet: 'royal_saffron_2_petals.png',
+          sheet: '/SignatureCollection/royal_saffron_2_petals.webp',
           items: [
             [613, 58, 748, 511],
             [53, 865, 666, 536],
@@ -673,7 +677,7 @@
             [1374, 1459, 597, 486]
           ],
           bottle: {
-            src: 'royal_saffron_bottle_nobg.png',
+            src: '/SignatureCollection/royal_saffron_bottle_nobg.webp',
             sheetW: 1254,
             sheetH: 1254,
             box: [397, 11, 450, 1227],
@@ -683,7 +687,7 @@
           },
           fruit: [
             {
-              src: 'royal_saffron_1_bloom.png',
+              src: '/SignatureCollection/royal_saffron_1_bloom.webp',
               sheetW: 1536,
               sheetH: 1536,
               box: [62, 88, 1419, 1312],
@@ -696,7 +700,7 @@
               mobile: { vx: 15, vy: 20, vw: 24 }
             },
             {
-              src: 'royal_saffron_3_stigma.png',
+              src: '/SignatureCollection/royal_saffron_3_stigma.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [167, 163, 714, 589],
@@ -729,7 +733,7 @@
               mobile: { vx: 89, vy: 48, vw: 22 }
             },
             {
-              src: 'royal_saffron_1_bloom.png',
+              src: '/SignatureCollection/royal_saffron_1_bloom.webp',
               sheetW: 1536,
               sheetH: 1536,
               box: [62, 88, 1419, 1312],
@@ -762,7 +766,7 @@
               mobile: { vx: 4, vy: 84, vw: 34 }
             },
             {
-              src: 'royal_saffron_1_bloom.png',
+              src: '/SignatureCollection/royal_saffron_1_bloom.webp',
               sheetW: 1536,
               sheetH: 1536,
               box: [62, 88, 1419, 1312],
@@ -779,7 +783,7 @@
         {
           name: 'Silent Bloom',
           bg: '#7FD1AE',
-          sheet: 'silent_bloom_2_floating_petals_nobg.png',
+          sheet: '/SignatureCollection/silent_bloom_2_floating_petals_nobg.webp',
           sheetW: 1888,
           sheetH: 1248,
           items: [
@@ -788,7 +792,7 @@
             [1246, 164, 495, 381]
           ],
           bottle: {
-            src: 'Max_a_remove_bg_or_white_i.png',
+            src: '/SignatureCollection/Max_a_remove_bg_or_white_i.webp',
             sheetW: 1254,
             sheetH: 1254,
             box: [425, 61, 404, 1132],
@@ -798,7 +802,7 @@
           },
           fruit: [
             {
-              src: 'silent_bloom_1_floating_flower_nobg.png',
+              src: '/SignatureCollection/silent_bloom_1_floating_flower_nobg.webp',
               sheetW: 1600,
               sheetH: 1600,
               box: [269, 277, 1050, 1040],
@@ -841,7 +845,7 @@
               mobile: { vx: 89, vy: 48, vw: 22 }
             },
             {
-              src: 'silent_bloom_1_floating_flower_nobg.png',
+              src: '/SignatureCollection/silent_bloom_1_floating_flower_nobg.webp',
               sheetW: 1600,
               sheetH: 1600,
               box: [269, 277, 1050, 1040],
@@ -864,7 +868,7 @@
               mobile: { vx: 17, vy: 71, vw: 20 }
             },
             {
-              src: 'silent_bloom_3_blurred_floral_nobg.png',
+              src: '/SignatureCollection/silent_bloom_3_blurred_floral_nobg.webp',
               sheetW: 1408,
               sheetH: 768,
               box: [370, 71, 648, 653],
@@ -877,7 +881,7 @@
               mobile: { vx: 4, vy: 84, vw: 34 }
             },
             {
-              src: 'silent_bloom_3_blurred_floral_nobg.png',
+              src: '/SignatureCollection/silent_bloom_3_blurred_floral_nobg.webp',
               sheetW: 1408,
               sheetH: 768,
               box: [370, 71, 648, 653],
@@ -894,14 +898,14 @@
         {
           name: 'Dark Night',
           bg: '#5B7CE2',
-          sheet: 'dark_night_sphere_nobg.png',
+          sheet: '/SignatureCollection/dark_night_sphere_nobg.webp',
           sheetW: 1024,
           sheetH: 1024,
           items: [
             [82, 78, 860, 866]
           ],
           bottle: {
-            src: 'dark night.png',
+            src: '/SignatureCollection/dark night.webp',
             sheetW: 1254,
             sheetH: 1254,
             box: [430, 39, 381, 1173],
@@ -911,7 +915,7 @@
           },
           fruit: [
             {
-              src: 'dark_night_moon_nobg.png',
+              src: '/SignatureCollection/dark_night_moon_nobg.webp',
               sheetW: 626,
               sheetH: 626,
               box: [47, 32, 539, 559],
@@ -924,7 +928,7 @@
               mobile: { vx: 15, vy: 20, vw: 22 }
             },
             {
-              src: 'dark_night_diamond_nobg.png',
+              src: '/SignatureCollection/dark_night_diamond_nobg.webp',
               sheetW: 447,
               sheetH: 447,
               box: [3, 85, 439, 276],
@@ -947,7 +951,7 @@
               mobile: { vx: 11, vy: 47, vw: 21 }
             },
             {
-              src: 'dark_night_moon_nobg.png',
+              src: '/SignatureCollection/dark_night_moon_nobg.webp',
               sheetW: 626,
               sheetH: 626,
               box: [47, 32, 539, 559],
@@ -970,7 +974,7 @@
               mobile: { vx: 82, vy: 72, vw: 21 }
             },
             {
-              src: 'dark_night_diamond_nobg.png',
+              src: '/SignatureCollection/dark_night_diamond_nobg.webp',
               sheetW: 447,
               sheetH: 447,
               box: [3, 85, 439, 276],
@@ -993,7 +997,7 @@
               mobile: { vx: 4, vy: 84, vw: 34 }
             },
             {
-              src: 'dark_night_moon_nobg.png',
+              src: '/SignatureCollection/dark_night_moon_nobg.webp',
               sheetW: 626,
               sheetH: 626,
               box: [47, 32, 539, 559],
@@ -1010,14 +1014,14 @@
         {
           name: 'Aura',
           bg: '#E87BA2',
-          sheet: 'aura_sun_nobg.png',
+          sheet: '/SignatureCollection/aura_sun_nobg.webp',
           sheetW: 1199,
           sheetH: 1187,
           items: [
             [0, 0, 1199, 1187]
           ],
           bottle: {
-            src: 'aura.png',
+            src: '/SignatureCollection/aura.webp',
             sheetW: 1254,
             sheetH: 1254,
             box: [419, 11, 415, 1224],
@@ -1037,7 +1041,7 @@
               mobile: { vx: 15, vy: 20, vw: 23 }
             },
             {
-              src: 'aura_flower_nobg.png',
+              src: '/SignatureCollection/aura_flower_nobg.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [252, 223, 488, 610],
@@ -1050,7 +1054,7 @@
               mobile: { vx: 85, vy: 21, vw: 21 }
             },
             {
-              src: 'aura_bust_nobg.png',
+              src: '/SignatureCollection/aura_bust_nobg.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [278, 108, 466, 832],
@@ -1073,7 +1077,7 @@
               mobile: { vx: 89, vy: 48, vw: 22 }
             },
             {
-              src: 'aura_bust_nobg.png',
+              src: '/SignatureCollection/aura_bust_nobg.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [278, 108, 466, 832],
@@ -1086,7 +1090,7 @@
               mobile: { vx: 83, vy: 72, vw: 19 }
             },
             {
-              src: 'aura_flower_nobg.png',
+              src: '/SignatureCollection/aura_flower_nobg.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [252, 223, 488, 610],
@@ -1099,7 +1103,7 @@
               mobile: { vx: 17, vy: 71, vw: 19 }
             },
             {
-              src: 'aura_flower_nobg.png',
+              src: '/SignatureCollection/aura_flower_nobg.webp',
               sheetW: 1024,
               sheetH: 1024,
               box: [252, 223, 488, 610],
@@ -1739,7 +1743,7 @@
       });
 
       function collectImageUrls() {
-        const urls = new Set(['logo.png']);
+        const urls = new Set(['/SignatureCollection/logo.webp']);
         FLAVOURS.forEach((flavour) => {
           if (flavour.sheet) urls.add(flavour.sheet);
           if (flavour.bottle && flavour.bottle.src) urls.add(flavour.bottle.src);

@@ -30,6 +30,14 @@
     ],
     "rewrites": [
         {
+            "source": "/SignatureCollection",
+            "destination": "/SignatureCollection/index.html"
+        },
+        {
+            "source": "/SignatureCollection/",
+            "destination": "/SignatureCollection/index.html"
+        },
+        {
             "source": "/product/:id",
             "has": [
                 {
