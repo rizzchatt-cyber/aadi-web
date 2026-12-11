@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en" class="intro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Limited Edition — Luxury Extrait de Parfum</title>
+  <script>if (location.pathname === '/LimitedEdition') { document.write('<base href="/LimitedEdition/" />'); }</script>
+  <link rel="preload" as="image" href="./assets/logo-gold.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/limited-edition.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/hero-plate.webp" type="image/webp" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF4EC;
+      --hero-bg: #FBF4E9;
+      --bg3: #F2E6D3;
+      --accent: #C79A67;
+      --ink: #2A2118;
+      --ink-sec: #4a3d30;
+      --mark: #EDE3D4;
+      --dark: #2B1F14;
+      --light: #F6EEE2;
+      --s: 1px;
+      --c: 1px;
+      --fl: 0px;
+      --ft: 0px;
+      --chip: 116px;
+      --cn: 21px;
+      --cs: 17.5px;
+      --rt: 96px;
+      --rh: 25px;
+      --rp: 16.5px;
+      --rg: 40px;
+      --rw: 330px;
+      --th: 34px;
+      --tf: 16px;
+      --tb: 30px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    img {
+      display: block;
+      height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100svh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      touch-action: none;
+    }
+
+    /* 1. Nav */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: max(14px, env(safe-area-inset-top), calc(24 * var(--c))) max(16px, env(safe-area-inset-right), calc(42 * var(--c))) 0 max(16px, env(safe-area-inset-left), calc(42 * var(--c)));
+      color: var(--ink);
+      transition: color 0.5s ease, opacity 0.35s ease-out;
+      pointer-events: auto;
+    }
+
+    .nav.light {
+      color: var(--light);
+    }
+
+    .nav-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: inherit;
+      text-decoration: none;
+      min-height: 40px;
+      cursor: pointer;
+    }
+
+    .nav-logo img {
+      height: clamp(28px, 4.2vw, 38px);
+      width: auto;
+      display: block;
+    }
+
+    .nav-logo span {
+      font-family: 'Playfair Display', serif;
+      font-weight: 500;
+      font-size: clamp(14px, 1.8vw, 18px);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .nav-shop {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(42, 33, 24, 0.35);
+      background: rgba(250, 244, 236, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      font-size: clamp(12px, 1.3vw, 14px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .nav-shop:hover,
+    .nav-shop:focus-visible {
+      background: var(--ink);
+      color: var(--light);
+      border-color: var(--ink);
+    }
+
+    .nav.light .nav-shop {
+      color: var(--light);
+      background: rgba(43, 31, 20, 0.45);
+      border-color: rgba(246, 238, 226, 0.55);
+    }
+
+    .nav.light .nav-shop:hover,
+    .nav.light .nav-shop:focus-visible {
+      background: var(--light);
+      color: var(--dark);
+      border-color: var(--light);
+    }
+
+    html.intro .nav,
+    html.intro .wordmark,
+    html.intro .wordmark-bottom,
+    html.intro .hero-frame,
+    html.intro .jar,
+    html.intro .scene-dots,
+    html.intro .scroll-hint {
+      opacity: 0 !important;
+    }
+
+    /* Intro Logo Splash */
+    .intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--hero-bg);
+      pointer-events: auto;
+      opacity: 1;
+      filter: blur(0px);
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.65s step-end;
+    }
+
+    .intro-splash img {
+      width: clamp(140px, 24vw, 230px);
+      height: auto;
+      transform: scale(1);
+      filter: blur(0px);
+      opacity: 1;
+      transition:
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, filter, transform;
+    }
+
+    .intro-splash.is-leaving {
+      opacity: 0;
+      filter: blur(18px);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .intro-splash.is-leaving img {
+      opacity: 0;
+      filter: blur(20px);
+      transform: scale(1.08);
+    }
+
+    /* Shared Frame */
+    .frame {
+      position: absolute;
+      left: var(--fl);
+      top: var(--ft);
+      width: calc(1440 * var(--s));
+      height: calc(900 * var(--s));
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    /* 2. Hero Layer */
+    .hero-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: var(--hero-bg);
+      overflow: hidden;
+      will-change: opacity;
+    }
+
+    .hero-frame {
+      transition: opacity 0.3s ease-out;
+    }
+
+    .hero-plate {
+      position: absolute;
+      width: 102.78%;
+      left: -0.14%;
+      top: -5.22%;
+      aspect-ratio: 2048 / 1376;
+      object-fit: cover;
+      z-index: 0;
+    }
+
+    .hero-video {
+      position: absolute;
+      width: 102.78%;
+      left: -0.14%;
+      top: -5.22%;
+      aspect-ratio: 1168 / 784;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .wordmark {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.28em;
+      font-family: 'Playfair Display', serif;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 0.94;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 2;
+      opacity: 1;
+      transition: opacity 0.45s ease-out 0.06s;
+    }
+
+    .wordmark.stacked {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.04em;
+      letter-spacing: 0.03em;
+    }
+
+    .wordmark-bottom {
+      display: none !important;
+    }
+
+    /* 3. Ingredients / Notes Layer */
+    .ingr-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .chip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: translate(-50%, calc(-0.5 * var(--chip)));
+    }
+
+    .in-w {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: scale(0.86);
+      transition:
+        opacity 0.26s ease-out,
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .ingr-layer.on .in-w {
+      opacity: 1;
+      transform: none;
+    }
+
+    .chip-disc {
+      width: var(--chip);
+      height: var(--chip);
+      border-radius: 50%;
+      border: 1px solid rgba(42, 33, 24, 0.18);
+      padding: 4%;
+      background: var(--bg);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-crop {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-size: 204.8% 204.8%;
+      background-repeat: no-repeat;
+    }
+
+    .q-tl { background-position: 1.15% 1.15%; }
+    .q-tr { background-position: 98.85% 1.15%; }
+    .q-bl { background-position: 1.15% 98.85%; }
+    .q-br { background-position: 98.85% 98.85%; }
+
+    .chip-name {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      font-size: var(--cn);
+      color: var(--ink);
+      margin-top: calc(0.18 * var(--chip));
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .chip-sub {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 400;
+      font-size: var(--cs);
+      color: var(--ink-sec);
+      line-height: 1.25;
+      max-width: calc(1.85 * var(--chip));
+      margin-top: 2px;
+    }
+
+    /* 4. Benefits / Craft Layer */
+    .bene-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: var(--bg3);
+      transform: translateY(100%);
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .rows {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: var(--rg);
+      will-change: opacity;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: calc(0.28 * var(--rt));
+      opacity: 0;
+      transform: translateX(36px);
+      transition:
+        opacity 0.28s ease-out,
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .row:nth-child(2) {
+      transition-delay: 0.05s, 0.05s;
+    }
+
+    .row:nth-child(3) {
+      transition-delay: 0.10s, 0.10s;
+    }
+
+    .bene-layer.on .row {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .row-disc {
+      width: var(--rt);
+      height: var(--rt);
+      border-radius: 50%;
+      border: 1px solid rgba(42, 33, 24, 0.16);
+      padding: 4%;
+      background: var(--bg3);
+      flex-shrink: 0;
+    }
+
+    .row-text {
+      max-width: var(--rw);
+    }
+
+    .row-text h3 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 500;
+      font-size: var(--rh);
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .row-text p {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 400;
+      font-size: var(--rp);
+      line-height: 1.45;
+      color: var(--ink-sec);
+      margin-top: 0.25em;
+    }
+
+    /* 5. Scene Layer */
+    .scene-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: var(--dark);
+      transform: translateY(100%);
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .scene-plate {
+      position: absolute;
+      width: 100%;
+      left: 0;
+      top: -3.75%;
+      aspect-ratio: 2048 / 1376;
+      object-fit: cover;
+    }
+
+    .cta {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--light);
+      z-index: 2;
+      width: max-content;
+      max-width: 90vw;
+    }
+
+    .cta h2 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 400;
+      font-size: var(--th);
+      letter-spacing: 0.18em;
+      line-height: 1.3;
+      color: var(--light);
+      opacity: 0;
+      transform: translateY(16px);
+      transition:
+        opacity 0.35s ease-out,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .scene-layer.on .cta h2 {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: var(--tb);
+      padding: 0.75em 2.2em;
+      min-height: 44px;
+      border: 1px solid rgba(246, 238, 226, 0.7);
+      border-radius: 999px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 400;
+      font-size: var(--tf);
+      letter-spacing: 0.04em;
+      color: var(--light);
+      text-decoration: none;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(12px);
+      transition:
+        opacity 0.35s ease-out 0.06s,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+        background-color 0.25s ease,
+        color 0.25s ease,
+        border-color 0.25s ease;
+      will-change: opacity, transform;
+    }
+
+    .scene-layer.on .cta-btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cta-btn:hover,
+    .cta-btn:focus-visible {
+      background: var(--light);
+      color: var(--dark);
+      border-color: var(--light);
+    }
+
+    /* 6. Product Bottle, Contact Shadow & Hand */
+    .bottle-shadow {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 180px;
+      height: 36px;
+      z-index: 6;
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(22, 13, 6, 0.62) 0%,
+        rgba(22, 13, 6, 0.28) 46%,
+        rgba(22, 13, 6, 0) 74%
+      );
+      filter: blur(4px);
+      transform-origin: 50% 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.35s ease-out;
+    }
+
+    .jar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 7;
+      transform-origin: 50% 100%;
+      filter: drop-shadow(0 16px 24px rgba(32, 20, 10, 0.24));
+      pointer-events: none;
+      will-change: transform;
+      transition: opacity 0.3s ease-out;
+    }
+
+    .hand {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 5;
+      transform-origin: 0 0;
+      filter: drop-shadow(0 16px 26px rgba(42, 33, 24, 0.14));
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    /* 7. Mobile & Desktop Scene Dots + Swipe Hint */
+    .scene-dots {
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.35s ease-out;
+    }
+
+    .scene-dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border: 1px solid rgba(42, 33, 24, 0.45);
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .scene-dot.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      transform: scale(1.25);
+    }
+
+    .scene-dots.light .scene-dot {
+      border-color: rgba(246, 238, 226, 0.55);
+    }
+
+    .scene-dots.light .scene-dot.active {
+      background: var(--light);
+      border-color: var(--light);
+    }
+
+    .scroll-hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 22;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-sec);
+      opacity: 0.72;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .scroll-hint.hidden {
+      opacity: 0;
+    }
+
+    @media (max-width: 600px) {
+      .nav-shop {
+        min-height: 36px;
+        padding: 0 15px;
+        font-size: 11.5px;
+      }
+
+      .scene-dots {
+        right: 10px;
+        gap: 9px;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .nav,
+      .wordmark,
+      .hero-frame,
+      .jar,
+      .in-w,
+      .row,
+      .cta h2,
+      .cta-btn,
+      .scene-dots,
+      .scroll-hint,
+      .intro-splash,
+      .intro-splash img {
+        transition: none !important;
+      }
+
+      .in-w,
+      .row,
+      .cta h2,
+      .cta-btn {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="intro-splash" id="introSplash" aria-hidden="true">
+    <img src="./assets/logo-gold.webp" width="346" height="426" alt="Aaditya's Aura" fetchpriority="high">
+  </div>
+  <main class="stage" id="stage">
+    <!-- 1. Nav -->
+    <nav class="nav" id="nav" aria-label="Primary">
+      <a href="https://www.aadityasaura.com" class="nav-logo" aria-label="Aaditya's Aura Home">
+        <img src="./assets/logo-gold.webp" width="346" height="426" alt="Aaditya's Aura">
+        <span>Aaditya's Aura</span>
+      </a>
+      <a href="https://www.aadityasaura.com/product/FzuHzrqhOZOWaMs72hgY" class="nav-shop">Shop Now</a>
+    </nav>
+
+    <!-- 2. Hero layer -->
+    <section class="hero-layer" id="heroLayer" aria-label="Hero">
+      <div class="frame hero-frame" id="heroFrame">
+        <img
+          class="hero-plate"
+          id="heroPlate"
+          src="./assets/hero-plate.webp"
+          width="2048"
+          height="1376"
+          fetchpriority="high"
+          alt="Misty lake with centered basalt rock"
+        >
+        <video
+          class="hero-video"
+          id="vidA"
+          src="./assets/hero-loop.mp4"
+          muted
+          playsinline
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+        <video
+          class="hero-video"
+          id="vidB"
+          src="./assets/hero-loop.mp4"
+          muted
+          playsinline
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+      </div>
+      <h1 class="wordmark" id="wordmark"><span>LIMITED</span><span>EDITION</span></h1>
+      <div class="wordmark wordmark-bottom" id="wordmarkBottom" aria-hidden="true">EDITION</div>
+    </section>
+
+    <!-- 3. Notes layer -->
+    <section class="ingr-layer" id="ingrLayer" aria-label="Fragrance Notes">
+      <div class="chip" id="chip0">
+        <div class="in-w">
+          <div class="chip-disc">
+            <i class="sheet-crop q-tl" data-sheet="1"></i>
+          </div>
+          <span class="chip-name">Fruity &amp; Tropical</span>
+          <span class="chip-sub">Juicy peach, mango &amp; berries</span>
+        </div>
+      </div>
+      <div class="chip" id="chip1">
+        <div class="in-w">
+          <div class="chip-disc">
+            <i class="sheet-crop q-tr" data-sheet="1"></i>
+          </div>
+          <span class="chip-name">Sweet &amp; Vanilla</span>
+          <span class="chip-sub">Velvety Madagascar vanilla</span>
+        </div>
+      </div>
+      <div class="chip" id="chip2">
+        <div class="in-w">
+          <div class="chip-disc">
+            <i class="sheet-crop q-bl" data-sheet="1"></i>
+          </div>
+          <span class="chip-name">Woody</span>
+          <span class="chip-sub">Warm cedar &amp; sandalwood</span>
+        </div>
+      </div>
+      <div class="chip" id="chip3">
+        <div class="in-w">
+          <div class="chip-disc">
+            <i class="sheet-crop q-br" data-sheet="1"></i>
+          </div>
+          <span class="chip-name">Amber</span>
+          <span class="chip-sub">Golden resinous warmth</span>
+        </div>
+      </div>
+      <div class="chip" id="chip4">
+        <div class="in-w">
+          <div class="chip-disc">
+            <i class="sheet-crop q-tl" data-sheet="2"></i>
+          </div>
+          <span class="chip-name">Fresh &amp; Mossy</span>
+          <span class="chip-sub">Crisp citrus &amp; oakmoss</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Craft layer -->
+    <section class="bene-layer" id="beneLayer" aria-label="Craftsmanship">
+      <div class="rows" id="rows">
+        <div class="row">
+          <div class="row-disc">
+            <i class="sheet-crop q-tr" data-sheet="2"></i>
+          </div>
+          <div class="row-text">
+            <h3>Extrait Concentration</h3>
+            <p>Pure aromatic oils crafted for an unforgettable, all-day trail.</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-disc">
+            <i class="sheet-crop q-bl" data-sheet="2"></i>
+          </div>
+          <div class="row-text">
+            <h3>Crystal Crowned</h3>
+            <p>Housed in sculpted glass with a faceted diamond cap and gold crest.</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-disc">
+            <i class="sheet-crop q-br" data-sheet="2"></i>
+          </div>
+          <div class="row-text">
+            <h3>Limited Edition</h3>
+            <p>Small-batch reserve blended for rare occasions and signature presence.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Scene layer -->
+    <section class="scene-layer" id="sceneLayer" aria-label="Closing scene">
+      <div class="frame" id="sceneFrame">
+        <img
+          class="scene-plate"
+          src="./assets/scene-plate.webp"
+          width="2048"
+          height="1376"
+          loading="lazy"
+          alt="Dark terracotta kitchen with wooden pedestal"
+        >
+      </div>
+      <div class="cta" id="cta">
+        <h2>LIMITED EDITION,<br>CRAFTED FOR YOU.</h2>
+        <a href="#discover" class="cta-btn" id="discoverBtn">Discover</a>
+      </div>
+    </section>
+
+    <!-- 6. Pinned Bottle, Contact Shadow & Hand -->
+    <div class="bottle-shadow" id="bottleShadow" aria-hidden="true"></div>
+    <img
+      class="jar"
+      id="jarImg"
+      src="./assets/limited-edition.webp"
+      width="510"
+      height="1200"
+      fetchpriority="high"
+      alt="Limited Edition luxury perfume bottle"
+    >
+    <img
+      class="hand"
+      id="handImg"
+      src="./assets/hand.webp"
+      width="858"
+      height="262"
+      alt=""
+      aria-hidden="true"
+    >
+
+    <!-- 7. Scene Navigation Dots & Hint -->
+    <div class="scene-dots" id="sceneDots" aria-label="Scene progress">
+      <button type="button" class="scene-dot active" data-scene="0" aria-label="Hero"></button>
+      <button type="button" class="scene-dot" data-scene="1" aria-label="Notes"></button>
+      <button type="button" class="scene-dot" data-scene="2" aria-label="Craft"></button>
+      <button type="button" class="scene-dot" data-scene="3" aria-label="Limited Edition"></button>
+    </div>
+    <div class="scroll-hint" id="scrollHint" aria-hidden="true">Scroll or swipe</div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ASSETS = {
+        jar: './assets/limited-edition.webp',
+        hand: './assets/hand.webp',
+        sheet1: './assets/sheet1.webp',
+        sheet2: './assets/sheet2.webp'
+      };
+
+      const JAR_R = 1200 / 510;
+      const HAND_R = 262 / 858;
+
+      const stage = document.getElementById('stage');
+      const nav = document.getElementById('nav');
+      const heroLayer = document.getElementById('heroLayer');
+      const heroFrame = document.getElementById('heroFrame');
+      const wordmark = document.getElementById('wordmark');
+      const wordmarkBottom = document.getElementById('wordmarkBottom');
+      const ingrLayer = document.getElementById('ingrLayer');
+      const beneLayer = document.getElementById('beneLayer');
+      const rowsEl = document.getElementById('rows');
+      const sceneLayer = document.getElementById('sceneLayer');
+      const ctaEl = document.getElementById('cta');
+      const discoverBtn = document.getElementById('discoverBtn');
+      const bottleShadow = document.getElementById('bottleShadow');
+      const jarImg = document.getElementById('jarImg');
+      const handImg = document.getElementById('handImg');
+      const vidA = document.getElementById('vidA');
+      const vidB = document.getElementById('vidB');
+      const sceneDots = document.getElementById('sceneDots');
+      const scrollHint = document.getElementById('scrollHint');
+
+      const chipEls = [
+        document.getElementById('chip0'),
+        document.getElementById('chip1'),
+        document.getElementById('chip2'),
+        document.getElementById('chip3'),
+        document.getElementById('chip4')
+      ];
+
+      // Bind local sprite sheet URLs
+      document.querySelectorAll('.sheet-crop').forEach((el) => {
+        const s = el.dataset.sheet === '2' ? ASSETS.sheet2 : ASSETS.sheet1;
+        el.style.backgroundImage = `url("${s}")`;
+      });
+
+      const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let reducedMotion = reduceMotionQuery.matches;
+      reduceMotionQuery.addEventListener('change', (e) => {
+        reducedMotion = e.matches;
+        if (reducedMotion) {
+          stopVideos();
+        } else if (currentState === 0) {
+          startHeroLoop();
+        }
+      });
+
+      // Cubic Bezier Solver (Newton-Raphson + bisection fallback)
+      function cubicBezier(x1, y1, x2, y2) {
+        const cx = 3 * x1;
+        const bx = 3 * (x2 - x1) - cx;
+        const ax = 1 - cx - bx;
+
+        const cy = 3 * y1;
+        const by = 3 * (y2 - y1) - cy;
+        const ay = 1 - cy - by;
+
+        const sampleX = (t) => ((ax * t + bx) * t + cx) * t;
+        const sampleY = (t) => ((ay * t + by) * t + cy) * t;
+        const sampleDX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+
+        return function (x) {
+          if (x <= 0) return 0;
+          if (x >= 1) return 1;
+          let t = x;
+          for (let i = 0; i < 6; i++) {
+            const err = sampleX(t) - x;
+            if (Math.abs(err) < 1e-6) return sampleY(t);
+            const d = sampleDX(t);
+            if (Math.abs(d) < 1e-6) break;
+            t -= err / d;
+          }
+          let lo = 0, hi = 1;
+          t = x;
+          while (hi - lo > 1e-6) {
+            const mid = (lo + hi) * 0.5;
+            if (sampleX(mid) < x) lo = mid;
+            else hi = mid;
+          }
+          return sampleY((lo + hi) * 0.5);
+        };
+      }
+
+      const CURVES = {
+        EJ: cubicBezier(0.3, 0, 0.05, 1),
+        EP: cubicBezier(0.3, 0, 0.15, 1),
+        EF: cubicBezier(0.25, 0.1, 0.25, 1),
+        EY: cubicBezier(0.5, 0, 0.1, 1),
+        INTRO: cubicBezier(0.5, 0, 0, 1)
+      };
+
+      // Cutout cleanup pipeline for hand sprite
+      function processCutout(url, rect) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const [rx, ry, rw, rh] = rect;
+              const canvas = document.createElement('canvas');
+              canvas.width = rw;
+              canvas.height = rh;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, rx, ry, rw, rh, 0, 0, rw, rh);
+
+              const imgData = ctx.getImageData(0, 0, rw, rh);
+              const data = imgData.data;
+              const len = rw * rh;
+
+              let alpha = new Uint8ClampedArray(len);
+              for (let i = 0; i < len; i++) {
+                alpha[i] = data[i * 4 + 3];
+              }
+
+              for (let pass = 0; pass < 2; pass++) {
+                const next = new Uint8ClampedArray(len);
+                for (let y = 0; y < rh; y++) {
+                  const row = y * rw;
+                  for (let x = 0; x < rw; x++) {
+                    const idx = row + x;
+                    let m = alpha[idx];
+                    if (x > 0 && alpha[idx - 1] < m) m = alpha[idx - 1];
+                    if (x < rw - 1 && alpha[idx + 1] < m) m = alpha[idx + 1];
+                    if (y > 0 && alpha[idx - rw] < m) m = alpha[idx - rw];
+                    if (y < rh - 1 && alpha[idx + rw] < m) m = alpha[idx + rw];
+                    next[idx] = m;
+                  }
+                }
+                alpha = next;
+              }
+
+              const feathered = new Uint8ClampedArray(len);
+              for (let y = 0; y < rh; y++) {
+                const row = y * rw;
+                for (let x = 0; x < rw; x++) {
+                  const idx = row + x;
+                  let sum = 4 * alpha[idx];
+                  let count = 4;
+                  if (x > 0) { sum += alpha[idx - 1]; count++; }
+                  if (x < rw - 1) { sum += alpha[idx + 1]; count++; }
+                  if (y > 0) { sum += alpha[idx - rw]; count++; }
+                  if (y < rh - 1) { sum += alpha[idx + rw]; count++; }
+                  feathered[idx] = Math.round(sum / count);
+                }
+              }
+
+              for (let i = 0; i < len; i++) {
+                data[i * 4 + 3] = feathered[i];
+              }
+              ctx.putImageData(imgData, 0, 0);
+
+              canvas.toBlob((blob) => {
+                if (blob) {
+                  resolve(URL.createObjectURL(blob));
+                } else {
+                  resolve(url);
+                }
+              }, 'image/webp', 0.92);
+            } catch (_) {
+              resolve(url);
+            }
+          };
+          img.onerror = () => resolve(url);
+          img.src = url;
+        });
+      }
+
+      // Layout metrics
+      let layout = {
+        vw: 1440,
+        vh: 900,
+        s: 1,
+        c: 1,
+        fl: 0,
+        ft: 0,
+        ul: 0,
+        ut: 0,
+        portrait: false,
+        heroShiftY: 0,
+        W: 230,
+        K0: { x: 720, y: 505, w: 165 },
+        K1: { x: 720, y: 1012, w: 230 },
+        K2: { x: 465, y: 665, w: 165 },
+        K4: { x: 720, y: 697, w: 100 },
+        hw: 760,
+        hx0: 0,
+        handTop: 0
+      };
+
+      function F(x, y, w) {
+        return {
+          x: layout.fl + x * layout.s,
+          y: layout.ft + y * layout.s,
+          w: w * layout.s
+        };
+      }
+
+      function U(x, y, w) {
+        return {
+          x: layout.ul + x * layout.c,
+          y: layout.ut + y * layout.c,
+          w: w * layout.c
+        };
+      }
+
+      function fitWordmark(targetWidth) {
+        const baseSize = 100;
+        wordmark.style.fontSize = baseSize + 'px';
+        const rect = wordmark.getBoundingClientRect();
+        if (rect.width > 0) {
+          const fitted = baseSize * (targetWidth / rect.width);
+          wordmark.style.fontSize = fitted + 'px';
+        }
+      }
+
+      function computeLayout() {
+        const vw = window.innerWidth;
+        const vh = stage.clientHeight || window.innerHeight;
+        const s = Math.max(vw / 1440, vh / 900);
+        const c = Math.min(vw / 1440, vh / 900);
+        const fl = (vw - 1440 * s) / 2;
+        const ft = (vh - 900 * s) / 2;
+        const ul = (vw - 1440 * c) / 2;
+        const ut = (vh - 900 * c) / 2;
+        const portrait = vw / vh < 0.9;
+
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--s', s + 'px');
+        rootStyle.setProperty('--c', c + 'px');
+        rootStyle.setProperty('--fl', fl + 'px');
+        rootStyle.setProperty('--ft', ft + 'px');
+
+        layout.vw = vw;
+        layout.vh = vh;
+        layout.s = s;
+        layout.c = c;
+        layout.fl = fl;
+        layout.ft = ft;
+        layout.ul = ul;
+        layout.ut = ut;
+        layout.portrait = portrait;
+
+        const navRect = nav.getBoundingClientRect();
+        const navBottom = navRect.bottom || (28 * c + 36);
+
+        // Wordmark sizing & vertical placement:
+        // Both "LIMITED" and "EDITION" sit above the bottle (stacked on phone, single line on desktop).
+        wordmark.classList.toggle('stacked', portrait);
+
+        const targetWordWidth = portrait ? 0.76 * vw : Math.min(1260 * c, 0.94 * vw);
+        fitWordmark(targetWordWidth);
+        const wmFontSize = parseFloat(getComputedStyle(wordmark).fontSize) || 100;
+        const wmTop = navBottom + (portrait ? 14 : Math.max(10, 0.02 * vh));
+        wordmark.style.top = wmTop + 'px';
+        const wmRect = wordmark.getBoundingClientRect();
+        const wmBottom = wmTop + (wmRect.height || (portrait ? 1.9 : 0.95) * wmFontSize);
+
+        // Shift hero background + bottle down together on portrait so rock & bottle aren't too high
+        const heroShiftY = portrait ? 0.10 * vh : 0;
+        layout.heroShiftY = heroShiftY;
+
+        // K0 & K4 (bottle sits cleanly below wordmark on the rock, centered horizontally)
+        const k0 = F(720, 545, 175);
+        k0.x = vw / 2;
+        k0.y += heroShiftY;
+        if (portrait) {
+          k0.y = Math.min(Math.max(k0.y, 0.68 * vh), 0.75 * vh);
+          const maxBottleH = Math.max(180, k0.y - (wmBottom + 20));
+          k0.w = Math.min(0.38 * vw, maxBottleH / JAR_R);
+        } else {
+          const maxBottleH = Math.max(170, k0.y - (wmBottom + 16));
+          k0.w = Math.min(175 * c, maxBottleH / JAR_R);
+        }
+        const k4 = F(720, 697, 100);
+        k4.x = vw / 2;
+        if (portrait) {
+          k4.w = Math.min(0.26 * vw, (0.36 * vh) / JAR_R);
+        } else {
+          const maxK4H = Math.max(140, (k4.y - navBottom - 26) * 0.85);
+          k4.w = Math.min(k4.w, maxK4H / JAR_R);
+        }
+
+        let k1, k2, hw, hx0, handTop;
+
+        if (!portrait) {
+          // Desktop / Landscape Chips
+          const chip = Math.max(52, 124 * c);
+          const cn = Math.max(13, 21 * c);
+          const cs = Math.max(11, 17 * c);
+          rootStyle.setProperty('--chip', chip + 'px');
+          rootStyle.setProperty('--cn', cn + 'px');
+          rootStyle.setProperty('--cs', cs + 'px');
+
+          const kx = Math.max(c, (0.96 * vw) / 1440);
+          const dy = Math.max(0, navBottom + 8 - (ut + 172 * c - chip / 2));
+
+          const chipCoords = [
+            [225, 395],
+            [452, 244],
+            [720, 172],
+            [988, 244],
+            [1215, 395]
+          ];
+
+          chipCoords.forEach(([cx, cy], idx) => {
+            const sx = vw / 2 + (cx - 720) * kx;
+            const sy = ut + cy * c + dy;
+            chipEls[idx].style.left = sx + 'px';
+            chipEls[idx].style.top = sy + 'px';
+          });
+
+          // K1 (Notes bottle: big macro crop showing cap & upper bottle rising from bottom)
+          const w1d = 310 * c;
+          const top1d = ut + 390 * c + dy;
+          k1 = { x: vw / 2, y: top1d + w1d * JAR_R, w: w1d };
+
+          // K2 & Hand
+          k2 = U(465, 650, 165);
+          hw = k2.w * 5.4;
+          hx0 = k2.x - 0.64 * hw;
+          k2.x = hx0 + 0.64 * hw;
+          handTop = k2.y - 0.30 * (hw * HAND_R);
+
+          // Craft rows
+          const rt = Math.max(48, 96 * c);
+          const rh = Math.max(14, 25 * c);
+          const rp = Math.max(11, 16.5 * c);
+          const rg = Math.max(14, 40 * c);
+          const rw = Math.max(200, 330 * c);
+
+          rootStyle.setProperty('--rt', rt + 'px');
+          rootStyle.setProperty('--rh', rh + 'px');
+          rootStyle.setProperty('--rp', rp + 'px');
+          rootStyle.setProperty('--rg', rg + 'px');
+          rootStyle.setProperty('--rw', rw + 'px');
+
+          rowsEl.style.left = ul + 915 * c + 'px';
+          rowsEl.style.right = 'auto';
+          rowsEl.style.top = '50%';
+          rowsEl.style.transform = 'translateY(-44%)';
+
+          // CTA
+          const th = Math.max(17, 34 * c);
+          const tf = Math.max(12, 16 * c);
+          const tb = Math.max(16, 30 * c);
+          rootStyle.setProperty('--th', th + 'px');
+          rootStyle.setProperty('--tf', tf + 'px');
+          rootStyle.setProperty('--tb', tb + 'px');
+          ctaEl.style.top = ut + 150 * c + 'px';
+        } else {
+          // Portrait / Phone layout
+          const chip = Math.min(Math.max(56, 0.16 * vw), 82);
+          const cn = Math.min(Math.max(12, 0.032 * vw), 15);
+          const cs = Math.min(Math.max(10, 0.026 * vw), 12.5);
+          rootStyle.setProperty('--chip', chip + 'px');
+          rootStyle.setProperty('--cn', cn + 'px');
+          rootStyle.setProperty('--cs', cs + 'px');
+
+          const topY = navBottom + 10 + chip / 2;
+
+          // Top row: chips 1, 2, 3 (evenly spaced with guaranteed non-overlapping widths)
+          const topRowCoords = [
+            [1, 0.17 * vw, topY + 0.18 * chip],
+            [2, 0.50 * vw, topY],
+            [3, 0.83 * vw, topY + 0.18 * chip]
+          ];
+          topRowCoords.forEach(([idx, sx, sy]) => {
+            chipEls[idx].style.left = sx + 'px';
+            chipEls[idx].style.top = sy + 'px';
+          });
+
+          // Measure actual bottom of top row so row 2 never clips or overlaps
+          let topRowBottom = 0;
+          [1, 2, 3].forEach((idx) => {
+            const rect = chipEls[idx].getBoundingClientRect();
+            if (rect.bottom > topRowBottom) topRowBottom = rect.bottom;
+          });
+
+          const row2Y = topRowBottom + 14 + chip / 2;
+          chipEls[0].style.left = 0.28 * vw + 'px';
+          chipEls[0].style.top = row2Y + 'px';
+          chipEls[4].style.left = 0.72 * vw + 'px';
+          chipEls[4].style.top = row2Y + 'px';
+
+          let lowestLabelBottom = 0;
+          chipEls.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.bottom > lowestLabelBottom) {
+              lowestLabelBottom = rect.bottom;
+            }
+          });
+
+          // K1 (Notes bottle: big macro crop showing cap & upper half rising from bottom)
+          const w1 = Math.min(0.72 * vw, 0.36 * vh);
+          const top1 = lowestLabelBottom + 18;
+          k1 = { x: vw / 2, y: top1 + w1 * JAR_R, w: w1 };
+
+          // K2 & Hand (Craft: use offsetHeight so beneLayer translateY(100%) never breaks layout)
+          const rt = Math.min(Math.max(46, 0.13 * vw), 68);
+          const rh = Math.min(Math.max(15, 0.042 * vw), 21);
+          const rp = Math.min(Math.max(12, 0.033 * vw), 15);
+          const rg = Math.min(Math.max(12, 0.02 * vh), 22);
+
+          rootStyle.setProperty('--rt', rt + 'px');
+          rootStyle.setProperty('--rh', rh + 'px');
+          rootStyle.setProperty('--rp', rp + 'px');
+          rootStyle.setProperty('--rg', rg + 'px');
+          rootStyle.setProperty('--rw', 'none');
+
+          const sideInset = Math.max(18, 0.06 * vw);
+          const rowsTop = Math.max(navBottom + 14, 0.085 * vh);
+          rowsEl.style.left = sideInset + 'px';
+          rowsEl.style.right = sideInset + 'px';
+          rowsEl.style.top = rowsTop + 'px';
+          rowsEl.style.transform = 'none';
+
+          const rowsBottom = rowsTop + (rowsEl.offsetHeight || 0.32 * vh);
+          const availK2H = Math.max(160, vh - rowsBottom - 24);
+          const w2 = Math.min(0.32 * vw, (availK2H * 0.76) / JAR_R);
+          const bottleH2 = w2 * JAR_R;
+          const y2 = rowsBottom + 14 + bottleH2 + Math.max(0, (availK2H - bottleH2) * 0.35);
+          k2 = { x: vw / 2, y: y2, w: w2 };
+          hw = Math.min(vw * 1.45, 5.2 * w2);
+          hx0 = vw / 2 - 0.64 * hw;
+          handTop = k2.y - 0.30 * (hw * HAND_R);
+
+          // CTA
+          const th = Math.min(Math.max(17, 0.052 * vw), 32);
+          rootStyle.setProperty('--th', th + 'px');
+          rootStyle.setProperty('--tf', '14px');
+          rootStyle.setProperty('--tb', '20px');
+          ctaEl.style.top = Math.max(navBottom + 24, 0.13 * vh) + 'px';
+        }
+
+        layout.K0 = k0;
+        layout.K1 = k1;
+        layout.K2 = k2;
+        layout.K4 = k4;
+        layout.hw = hw;
+        layout.hx0 = hx0;
+        layout.handTop = handTop;
+
+        const W = Math.max(k0.w, k1.w, k2.w, k4.w);
+        layout.W = W;
+        jarImg.style.width = W + 'px';
+        handImg.style.width = hw + 'px';
+      }
+
+      // Tween Channel System
+      class ScalarChannel {
+        constructor(initial) {
+          this.val = initial;
+          this.queue = [];
+          this.active = null;
+        }
+        snap(v) {
+          this.val = v;
+          this.queue = [];
+          this.active = null;
+        }
+        to(target, dur, ease, delay = 0) {
+          this.queue = [{ target, dur, ease, delay, elapsed: 0, start: null }];
+          this.active = null;
+        }
+        step(dt) {
+          if (!this.active && this.queue.length > 0) {
+            this.active = this.queue.shift();
+          }
+          const seg = this.active;
+          if (!seg) return;
+
+          if (seg.delay > 0) {
+            const rem = Math.min(dt, seg.delay);
+            seg.delay -= rem;
+            dt -= rem;
+            if (seg.delay > 0) return;
+          }
+
+          if (seg.start === null) {
+            seg.start = this.val;
+          }
+
+          if (seg.dur <= 0 || reducedMotion) {
+            this.val = seg.target;
+            this.active = null;
+            return;
+          }
+
+          seg.elapsed += dt;
+          const p = Math.min(1, seg.elapsed / seg.dur);
+          const e = seg.ease(p);
+          this.val = seg.start + (seg.target - seg.start) * e;
+          if (p >= 1) {
+            this.val = seg.target;
+            this.active = null;
+          }
+        }
+      }
+
+      class ArrayChannel {
+        constructor(initialArr) {
+          this.channels = initialArr.map((v) => new ScalarChannel(v));
+        }
+        get val() {
+          return this.channels.map((c) => c.val);
+        }
+        snap(arr) {
+          arr.forEach((v, i) => this.channels[i].snap(v));
+        }
+        to(targets, durs, eases, delays = [0, 0, 0]) {
+          targets.forEach((t, i) => {
+            const d = Array.isArray(durs) ? durs[i] : durs;
+            const e = Array.isArray(eases) ? eases[i] : eases;
+            const dl = Array.isArray(delays) ? delays[i] : delays;
+            this.channels[i].to(t, d, e, dl);
+          });
+        }
+        step(dt) {
+          this.channels.forEach((c) => c.step(dt));
+        }
+      }
+
+      const channels = {
+        jar: new ArrayChannel([720, 505, 165]),
+        hero: new ScalarChannel(1),
+        bene: new ScalarChannel(0),
+        handOut: new ScalarChannel(0),
+        rows: new ScalarChannel(0),
+        scene: new ScalarChannel(0),
+        introOffset: new ScalarChannel(0)
+      };
+
+      let currentState = 0;
+      let classTimers = [];
+
+      function clearClassTimers() {
+        classTimers.forEach((id) => clearTimeout(id));
+        classTimers = [];
+      }
+
+      function scheduleClass(fn, ms) {
+        if (reducedMotion || ms <= 0) {
+          fn();
+        } else {
+          classTimers.push(setTimeout(fn, ms));
+        }
+      }
+
+      function updateNavAndDots(state) {
+        sceneDots.querySelectorAll('.scene-dot').forEach((dot) => {
+          dot.classList.toggle('active', parseInt(dot.dataset.scene, 10) === state);
+        });
+        scrollHint.classList.toggle('hidden', state !== 0);
+      }
+
+      function getStateTargets(state) {
+        switch (state) {
+          case 0:
+            return {
+              jar: [layout.K0.x, layout.K0.y, layout.K0.w],
+              hero: 1,
+              bene: 0,
+              handOut: 0,
+              rows: 0,
+              scene: 0
+            };
+          case 1:
+            return {
+              jar: [layout.K1.x, layout.K1.y, layout.K1.w],
+              hero: 0,
+              bene: 0,
+              handOut: 0,
+              rows: 0,
+              scene: 0
+            };
+          case 2:
+            return {
+              jar: [layout.K2.x, layout.K2.y, layout.K2.w],
+              hero: 0,
+              bene: 1,
+              handOut: 0,
+              rows: 1,
+              scene: 0
+            };
+          case 3:
+          default:
+            return {
+              jar: [layout.K4.x, layout.K4.y, layout.K4.w],
+              hero: 0,
+              bene: 1,
+              handOut: 1,
+              rows: 0,
+              scene: 1
+            };
+        }
+      }
+
+      function snapToState(state) {
+        clearClassTimers();
+        currentState = state;
+        updateNavAndDots(state);
+        const t = getStateTargets(state);
+        channels.jar.snap(t.jar);
+        channels.hero.snap(t.hero);
+        channels.bene.snap(t.bene);
+        channels.handOut.snap(t.handOut);
+        channels.rows.snap(t.rows);
+        channels.scene.snap(t.scene);
+
+        ingrLayer.classList.toggle('on', state === 1);
+        beneLayer.classList.toggle('on', state === 2);
+        sceneLayer.classList.toggle('on', state === 3);
+
+        if (state === 0 && !reducedMotion) {
+          startHeroLoop();
+        }
+        renderFrame();
+      }
+
+      function goToState(target, instant = false) {
+        target = Math.max(0, Math.min(3, target));
+        if (instant || reducedMotion) {
+          snapToState(target);
+          return;
+        }
+        if (target === currentState) return;
+
+        const prev = currentState;
+        currentState = target;
+        updateNavAndDots(target);
+        clearClassTimers();
+
+        if (target === 0) {
+          ingrLayer.classList.remove('on');
+          beneLayer.classList.remove('on');
+          sceneLayer.classList.remove('on');
+
+          channels.jar.to([layout.K0.x, layout.K0.y, layout.K0.w], 650, CURVES.EJ);
+          channels.hero.to(1, 420, CURVES.EP);
+          channels.bene.to(0, 420, CURVES.EP);
+          channels.handOut.to(0, 400, CURVES.EP);
+          channels.rows.to(0, 240, CURVES.EF);
+          channels.scene.to(0, 420, CURVES.EP);
+
+          startHeroLoop();
+        } else if (target === 1) {
+          beneLayer.classList.remove('on');
+          sceneLayer.classList.remove('on');
+
+          channels.jar.to([layout.K1.x, layout.K1.y, layout.K1.w], 650, CURVES.EJ);
+          channels.hero.to(0, 420, CURVES.EP);
+          channels.bene.to(0, 420, CURVES.EP);
+          channels.handOut.to(0, 400, CURVES.EP);
+          channels.rows.to(0, 240, CURVES.EF);
+          channels.scene.to(0, 420, CURVES.EP);
+
+          scheduleClass(() => {
+            if (currentState === 1) ingrLayer.classList.add('on');
+          }, 120);
+        } else if (target === 2) {
+          ingrLayer.classList.remove('on');
+          sceneLayer.classList.remove('on');
+
+          channels.jar.to([layout.K2.x, layout.K2.y, layout.K2.w], 650, CURVES.EJ);
+          channels.hero.to(0, 420, CURVES.EP);
+          channels.bene.to(1, 420, CURVES.EP);
+          channels.scene.to(0, 420, CURVES.EP);
+
+          if (prev === 3) {
+            channels.handOut.to(0, 400, CURVES.EP, 60);
+            channels.rows.to(1, 300, CURVES.EF, 100);
+          } else {
+            channels.handOut.to(0, 400, CURVES.EP);
+            channels.rows.to(1, 300, CURVES.EF);
+          }
+
+          scheduleClass(() => {
+            if (currentState === 2) beneLayer.classList.add('on');
+          }, 80);
+        } else if (target === 3) {
+          ingrLayer.classList.remove('on');
+          beneLayer.classList.remove('on');
+
+          channels.hero.to(0, 420, CURVES.EP);
+          channels.bene.to(1, 420, CURVES.EP);
+          channels.handOut.to(1, 380, CURVES.EP);
+          channels.rows.to(0, 220, CURVES.EF);
+          channels.scene.to(1, 440, CURVES.EP, 120);
+
+          if (prev === 2) {
+            channels.jar.to(
+              [layout.K4.x, layout.K4.y, layout.K4.w],
+              [520, 720, 720],
+              [CURVES.EJ, CURVES.EY, CURVES.EJ]
+            );
+          } else {
+            channels.jar.to([layout.K4.x, layout.K4.y, layout.K4.w], 650, CURVES.EJ);
+          }
+
+          scheduleClass(() => {
+            if (currentState === 3) sceneLayer.classList.add('on');
+          }, 180);
+        }
+      }
+
+      // Render DOM from live channels
+      function renderFrame() {
+        const [jx, jy, jw] = channels.jar.val;
+        const heroVal = channels.hero.val;
+        const beneVal = channels.bene.val;
+        const handOutVal = channels.handOut.val;
+        const rowsVal = channels.rows.val;
+        const sceneVal = channels.scene.val;
+        const introOff = channels.introOffset.val;
+
+        heroLayer.style.opacity = heroVal.toFixed(4);
+        heroLayer.style.visibility = heroVal <= 0.001 ? 'hidden' : 'visible';
+        const heroScale = 1 + (1 - heroVal) * 0.06;
+        heroFrame.style.transform = `translate3d(0, ${(introOff + layout.heroShiftY).toFixed(2)}px, 0) scale(${heroScale.toFixed(5)})`;
+
+        const beneY = (1 - beneVal) * 100;
+        beneLayer.style.transform = `translate3d(0, ${beneY.toFixed(3)}%, 0)`;
+        beneLayer.style.visibility = beneVal <= 0.001 ? 'hidden' : 'visible';
+        rowsEl.style.opacity = rowsVal.toFixed(4);
+
+        const sceneY = (1 - sceneVal) * 100;
+        sceneLayer.style.transform = `translate3d(0, ${sceneY.toFixed(3)}%, 0)`;
+        sceneLayer.style.visibility = sceneVal <= 0.001 ? 'hidden' : 'visible';
+
+        const isLight = sceneVal > 0.96;
+        nav.classList.toggle('light', isLight);
+        sceneDots.classList.toggle('light', isLight);
+
+        const scale = jw / layout.W;
+        const tx = jx - layout.W / 2;
+        const ty = jy - layout.W * JAR_R + introOff;
+        jarImg.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+
+        // Grounding contact shadow under bottle base (hidden when floating in Notes)
+        const sw = jw * 1.12;
+        const sh = Math.max(16, jw * 0.22);
+        bottleShadow.style.width = sw.toFixed(1) + 'px';
+        bottleShadow.style.height = sh.toFixed(1) + 'px';
+        bottleShadow.style.transform = `translate3d(${(jx - sw / 2).toFixed(2)}px, ${(jy + introOff - sh * 0.52).toFixed(2)}px, 0)`;
+        const shadowOpacity = Math.max(heroVal, beneVal * (1 - handOutVal), sceneVal);
+        bottleShadow.style.opacity = (shadowOpacity * 0.92).toFixed(3);
+
+        const hx = layout.hx0 - handOutVal * (layout.hx0 + 1.05 * layout.hw);
+        const hy = layout.handTop + (1 - beneVal) * layout.vh;
+        handImg.style.transform = `translate3d(${hx.toFixed(2)}px, ${hy.toFixed(2)}px, 0)`;
+
+        if (currentState !== 0 && heroVal < 0.01 && loopActive) {
+          stopVideos();
+        }
+      }
+
+      // Main animation loop
+      let lastTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(64, Math.max(0, now - lastTime));
+        lastTime = now;
+
+        channels.jar.step(dt);
+        channels.hero.step(dt);
+        channels.bene.step(dt);
+        channels.handOut.step(dt);
+        channels.rows.step(dt);
+        channels.scene.step(dt);
+        channels.introOffset.step(dt);
+
+        renderFrame();
+        requestAnimationFrame(tick);
+      }
+
+      // Seamless dual-video crossfade loop
+      let activeVid = vidA;
+      let standbyVid = vidB;
+      let loopActive = false;
+      let crossfading = false;
+      let crossfadeTimer = null;
+
+      function stopVideos() {
+        loopActive = false;
+        crossfading = false;
+        if (crossfadeTimer) {
+          clearTimeout(crossfadeTimer);
+          crossfadeTimer = null;
+        }
+        vidA.pause();
+        vidB.pause();
+      }
+
+      function startHeroLoop() {
+        if (reducedMotion || loopActive) return;
+        loopActive = true;
+        crossfading = false;
+
+        activeVid.style.zIndex = '2';
+        standbyVid.style.zIndex = '1';
+        standbyVid.style.opacity = '0';
+        standbyVid.pause();
+
+        if (activeVid.currentTime >= (activeVid.duration || 5.04) - 0.6) {
+          activeVid.currentTime = 0;
+        }
+
+        const playPromise = activeVid.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              if (loopActive) activeVid.style.opacity = '1';
+            })
+            .catch(() => {
+              loopActive = false;
+            });
+        } else {
+          activeVid.style.opacity = '1';
+        }
+      }
+
+      function triggerVideoCrossfade() {
+        if (!loopActive || crossfading || reducedMotion) return;
+        crossfading = true;
+
+        standbyVid.currentTime = 0;
+        standbyVid.style.zIndex = '2';
+        activeVid.style.zIndex = '1';
+        standbyVid.style.transition = 'none';
+        standbyVid.style.opacity = '0';
+
+        void standbyVid.offsetWidth;
+        standbyVid.style.transition = 'opacity 0.6s linear';
+
+        const p = standbyVid.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!loopActive) return;
+            standbyVid.style.opacity = '1';
+          }).catch(() => {});
+        } else {
+          standbyVid.style.opacity = '1';
+        }
+
+        crossfadeTimer = setTimeout(() => {
+          if (!loopActive) return;
+          activeVid.pause();
+          activeVid.style.transition = 'none';
+          activeVid.style.opacity = '0';
+          activeVid.currentTime = 0;
+
+          const tmp = activeVid;
+          activeVid = standbyVid;
+          standbyVid = tmp;
+          crossfading = false;
+        }, 600);
+      }
+
+      [vidA, vidB].forEach((vid) => {
+        vid.addEventListener('timeupdate', () => {
+          if (vid !== activeVid || !loopActive || crossfading) return;
+          const dur = vid.duration || 5.04;
+          if (dur - vid.currentTime <= 0.6) {
+            triggerVideoCrossfade();
+          }
+        });
+      });
+
+      // Input handling (one gesture = one step)
+      let lockedUntil = 0;
+      let lastWheelTime = 0;
+      let lastWheelAbs = 0;
+      let wheelAccum = 0;
+
+      function tryStep(dir) {
+        const now = performance.now();
+        if (now < lockedUntil) return;
+        const next = Math.max(0, Math.min(3, currentState + dir));
+        if (next === currentState) return;
+        lockedUntil = now + 220;
+        wheelAccum = 0;
+        goToState(next);
+      }
+
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const now = performance.now();
+          const dy = e.deltaY;
+          const absDy = Math.abs(dy);
+
+          if (absDy < 1) return;
+
+          if (now - lastWheelTime > 120 || absDy > 1.6 * lastWheelAbs + 4) {
+            wheelAccum = 0;
+          }
+
+          lastWheelTime = now;
+          lastWheelAbs = absDy;
+
+          if (now < lockedUntil) return;
+
+          wheelAccum += dy;
+          if (Math.abs(wheelAccum) >= 16) {
+            tryStep(wheelAccum > 0 ? 1 : -1);
+          }
+        },
+        { passive: false }
+      );
+
+      // Touch handling
+      let touchStartY = 0;
+      let touchHandled = false;
+
+      window.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            touchStartY = e.touches[0].clientY;
+            touchHandled = false;
+          }
+        },
+        { passive: true }
+      );
+
+      window.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.target.closest('a, button')) return;
+          e.preventDefault();
+          if (touchHandled || e.touches.length !== 1) return;
+          const deltaY = touchStartY - e.touches[0].clientY;
+          if (Math.abs(deltaY) > 26) {
+            touchHandled = true;
+            tryStep(deltaY > 0 ? 1 : -1);
+          }
+        },
+        { passive: false }
+      );
+
+      // Keyboard navigation
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        switch (e.key) {
+          case 'ArrowDown':
+          case 'PageDown':
+          case ' ':
+            e.preventDefault();
+            tryStep(1);
+            break;
+          case 'ArrowUp':
+          case 'PageUp':
+            e.preventDefault();
+            tryStep(-1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            if (performance.now() >= lockedUntil) {
+              lockedUntil = performance.now() + 900;
+              goToState(0);
+            }
+            break;
+          case 'End':
+            e.preventDefault();
+            if (performance.now() >= lockedUntil) {
+              lockedUntil = performance.now() + 900;
+              goToState(3);
+            }
+            break;
+        }
+      });
+
+      // Dots & CTA links
+      sceneDots.querySelectorAll('.scene-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const target = parseInt(dot.dataset.scene, 10);
+          lockedUntil = performance.now() + 900;
+          goToState(target);
+        });
+      });
+
+      discoverBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        lockedUntil = performance.now() + 900;
+        goToState(0);
+      });
+
+      // Resize, browser zoom (visualViewport) & orientation change handler
+      function handleViewportChange() {
+        computeLayout();
+        snapToState(currentState);
+      }
+      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('orientationchange', handleViewportChange);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleViewportChange);
+      }
+
+      window.limitedEdition = {
+        go(n, instant = false) {
+          goToState(n, instant);
+        },
+        get state() {
+          return currentState;
+        }
+      };
+
+      // Boot sequence: show centered logo splash, then blur-out & fade-out to reveal hero
+      const introSplash = document.getElementById('introSplash');
+      let started = false;
+      function finishIntroSetup() {
+        if (started) return;
+        started = true;
+
+        computeLayout();
+        snapToState(0);
+
+        if (reducedMotion) {
+          if (introSplash) introSplash.style.display = 'none';
+          document.documentElement.classList.remove('intro');
+          return;
+        }
+
+        channels.introOffset.snap(0.18 * layout.vh);
+        renderFrame();
+
+        // Hold logo briefly in center, then blur-out + fade-out and reveal hero
+        setTimeout(() => {
+          if (introSplash) {
+            introSplash.classList.add('is-leaving');
+            setTimeout(() => {
+              introSplash.style.display = 'none';
+            }, 680);
+          }
+          document.documentElement.classList.remove('intro');
+          channels.introOffset.to(0, 850, CURVES.INTRO);
+          startHeroLoop();
+        }, 250);
+      }
+
+      const failsafeTimer = setTimeout(finishIntroSetup, 3500);
+
+      const imgReady = (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+            });
+
+      Promise.all([
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+        imgReady(jarImg),
+        imgReady(handImg)
+      ]).then(() => {
+        clearTimeout(failsafeTimer);
+        finishIntroSetup();
+      });
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

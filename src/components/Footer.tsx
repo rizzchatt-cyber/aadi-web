@@ -51,6 +51,11 @@ export default function Footer() {
               </a>
             </li>
             <li>
+              <a href="/LimitedEdition/index.html" className="hover:text-white transition-colors">
+                Limited Edition
+              </a>
+            </li>
+            <li>
               <Link to="/collections" className="hover:text-white transition-colors">
                 New Arrivals
               </Link>

@@ -38,6 +38,14 @@
             "destination": "/SignatureCollection/index.html"
         },
         {
+            "source": "/LimitedEdition",
+            "destination": "/LimitedEdition/index.html"
+        },
+        {
+            "source": "/LimitedEdition/",
+            "destination": "/LimitedEdition/index.html"
+        },
+        {
             "source": "/product/:id",
             "has": [
                 {
@@ -61,7 +69,7 @@
             "destination": "/api/:path*"
         },
         {
-            "source": "/((?!api/|SignatureCollection).*)",
+            "source": "/((?!api/|SignatureCollection|LimitedEdition).*)",
             "destination": "/"
         }
     ]
