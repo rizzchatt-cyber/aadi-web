@@ -27,24 +27,24 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName }) => {
       onMouseEnter={() => { if (secondaryImg) setHovered(true); }}
       className="group relative block bg-white aura-card-perf"
     >
-      <div className="relative overflow-hidden bg-[#f5f5f5] aspect-[4/5]">
+      <div className="relative overflow-hidden bg-[#f8f6f2] border border-[#e9e4dc] aspect-[4/5]">
         {primaryImg ? (
           <>
-            <div className="absolute inset-0">
+            <div className="absolute inset-0 p-1.5">
               <DriveImage
                 src={primaryImg}
                 alt={product.title || 'Aaditya Aura Product'}
-                className={`w-full h-full object-cover object-center transition-all duration-500 ${
+                className={`w-full h-full object-contain object-center transition-all duration-500 ${
                   secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-105'
                 }`}
               />
             </div>
             {secondaryImg && hovered && (
-              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+              <div className="absolute inset-0 p-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                 <DriveImage
                   src={secondaryImg}
                   alt={`${product.title || 'Product'} alternate view`}
-                  className="w-full h-full object-cover object-center scale-105"
+                  className="w-full h-full object-contain object-center scale-105"
                 />
               </div>
             )}
@@ -56,7 +56,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName }) => {
         )}
         {hasSale && offPct > 0 && (
           <span className="absolute top-3 right-3 z-10 bg-[#c2410c] text-white text-[11px] font-extrabold tracking-[0.05em] px-2.5 py-1 rounded-[20px] shadow-sm">
-            -{offPct}%
+            {(product.promoCode === 'AURA' || product.id === 'FzuHzrqhOZOWaMs72hgY') ? `Grab it · -${offPct}%` : `-${offPct}%`}
           </span>
         )}
       </div>

@@ -32,7 +32,7 @@ export default function CartDrawer() {
 
     const emailToSave = addressData.email || user?.email || 'guest@aadityaaura.com';
     const codFee = addressData.paymentMethod === 'cod' ? 50 : 0;
-    const finalTotal = cartTotal + codFee;
+    const finalTotal = addressData.finalAmount ?? (cartTotal + codFee);
     const summaryTitle =
       items.length === 1
         ? items[0].title
@@ -59,6 +59,8 @@ export default function CartDrawer() {
           paymentId: codPaymentId,
           paymentMethod: 'cod',
           shippingAddress: addressData,
+          promoCode: addressData.promoCode || null,
+          promoDiscount: addressData.promoDiscount || 0,
           items: orderItems,
           totalAmount: finalTotal,
           status: 'Pending (Cash on Delivery)',
@@ -92,6 +94,8 @@ export default function CartDrawer() {
             paymentId,
             paymentMethod: 'online',
             shippingAddress: addressData,
+            promoCode: addressData.promoCode || null,
+            promoDiscount: addressData.promoDiscount || 0,
             items: orderItems,
             totalAmount: finalTotal,
             status: 'Paid / Processing',

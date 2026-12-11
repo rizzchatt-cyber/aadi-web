@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Phone, User, Home, Navigation, Mail, CheckCircle2, ChevronLeft, CreditCard, Sparkles, Loader2, QrCode, Copy, Check, Clock, Smartphone, ExternalLink, RefreshCw } from 'lucide-react';
+import { X, MapPin, Phone, User, Home, Navigation, Mail, CheckCircle2, ChevronLeft, CreditCard, Sparkles, Loader2, QrCode, Copy, Check, Clock, Smartphone, ExternalLink, RefreshCw, Tag } from 'lucide-react';
 import QRCode from 'qrcode';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase/config';
 
 export interface AddressData {
     email: string;
@@ -14,6 +16,9 @@ export interface AddressData {
     state: string;
     pinCode: string;
     paymentMethod?: 'online' | 'razorpay' | 'upi' | 'cod';
+    promoCode?: string;
+    promoDiscount?: number;
+    finalAmount?: number;
 }
 
 interface ShippingModalProps {
@@ -77,13 +82,21 @@ export default function ShippingModal({
         paymentMethod: 'razorpay'
     });
 
+    const [promoInput, setPromoInput] = useState('');
+    const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+    const [promoDiscount, setPromoDiscount] = useState(0);
+    const [promoError, setPromoError] = useState('');
+    const [promoSuccess, setPromoSuccess] = useState('');
+    const [checkingPromo, setCheckingPromo] = useState(false);
+
     const isFragranceOrder = isFragrance || !!selectedVariant;
+    const discountedBase = Math.max(0, price - promoDiscount);
     const codFee = (formData.paymentMethod === 'cod')
         ? (codPrice ? Math.max(0, codPrice - price) : (isFragranceOrder ? 50 : 0))
         : 0;
-    const finalDisplayPrice = (formData.paymentMethod === 'cod' && codPrice) ? codPrice : (price + codFee);
+    const finalDisplayPrice = discountedBase + codFee;
 
-    const [error, setError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof AddressData, string>>>({});
     const [particles, setParticles] = useState<Particle[]>([]);
     const [copiedUpi, setCopiedUpi] = useState(false);
     const [copiedOrder, setCopiedOrder] = useState(false);
@@ -115,7 +128,7 @@ export default function ShippingModal({
     };
 
     const handlePayViaApp = (customScheme?: string) => {
-        const upiUri = `upi://pay?pa=7024469904@ybl&pn=${encodeURIComponent("Aaditya's Aura")}&am=${price}&tn=${encodeURIComponent(orderSuccessId || '')}&cu=INR`;
+        const upiUri = `upi://pay?pa=7024469904@ybl&pn=${encodeURIComponent("Aaditya's Aura")}&am=${finalDisplayPrice}&tn=${encodeURIComponent(orderSuccessId || '')}&cu=INR`;
         let targetUrl = upiUri;
         if (customScheme) {
             targetUrl = upiUri.replace('upi://', customScheme);
@@ -144,7 +157,12 @@ export default function ShippingModal({
                 paymentMethod: 'razorpay'
             });
             setStep(1);
-            setError('');
+            setFieldErrors({});
+            setPromoInput('');
+            setAppliedPromo(null);
+            setPromoDiscount(0);
+            setPromoError('');
+            setPromoSuccess('');
             setParticles([]);
             setCopiedUpi(false);
             setCopiedOrder(false);
@@ -154,6 +172,12 @@ export default function ShippingModal({
 
     useEffect(() => {
         if (orderSuccessId) {
+            if (appliedPromo === 'AURA') {
+                try {
+                    const prev = Number(localStorage.getItem('aura_redeem_count') || '0');
+                    localStorage.setItem('aura_redeem_count', String(prev + 1));
+                } catch {}
+            }
             if (formData.paymentMethod === 'upi' && step !== 3) {
                 setStep(2.5); // Show UPI QR Code Screen
             } else {
@@ -182,7 +206,7 @@ export default function ShippingModal({
             const upiId = "7024469904@ybl";
             const recipientName = "Aadityas Aura";
             const note = orderSuccessId;
-            const upiUri = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(recipientName)}&am=${price}&tn=${encodeURIComponent(note)}&cu=INR`;
+            const upiUri = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(recipientName)}&am=${finalDisplayPrice}&tn=${encodeURIComponent(note)}&cu=INR`;
 
             QRCode.toCanvas(
                 canvas,
@@ -205,7 +229,7 @@ export default function ShippingModal({
                     const ctx = canvas.getContext('2d');
                     if (ctx) {
                         const logo = new Image();
-                        logo.src = '/logo.png';
+                        logo.src = '/logo-gold.png';
                         logo.onload = () => {
                             const logoSize = canvas.width * 0.22;
                             const x = (canvas.width - logoSize) / 2;
@@ -233,39 +257,105 @@ export default function ShippingModal({
                 }
             );
         }
-    }, [step, orderSuccessId, price]);
+    }, [step, orderSuccessId, finalDisplayPrice]);
 
     const validateStep1 = () => {
-        setError('');
-        if (!formData.email.trim() || !formData.email.includes('@')) {
-            setError('Please enter a valid email address.');
-            return false;
+        const errors: Partial<Record<keyof AddressData, string>> = {};
+        if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+            errors.email = 'Please enter a valid email address.';
         }
-        if (!formData.fullName.trim()) {
-            setError('Full Name is required.');
-            return false;
+        if (formData.fullName.trim().length < 2) {
+            errors.fullName = 'Full Name is required.';
         }
-        if (!formData.phone.trim() || formData.phone.length < 10) {
-            setError('Please enter a valid 10-digit mobile number.');
-            return false;
+        if (!/^\d{10}$/.test(formData.phone.trim())) {
+            errors.phone = 'Please enter a valid 10-digit mobile number.';
         }
-        if (!formData.addressLine1.trim()) {
-            setError('Flat/House/Street details are required.');
-            return false;
+        if (formData.addressLine1.trim().length < 4) {
+            errors.addressLine1 = 'Flat/House/Street details are required.';
         }
-        if (!formData.city.trim()) {
-            setError('City is required.');
-            return false;
+        if (formData.city.trim().length < 2) {
+            errors.city = 'City is required.';
         }
-        if (!formData.state.trim()) {
-            setError('State is required.');
-            return false;
+        if (formData.state.trim().length < 2) {
+            errors.state = 'State is required.';
         }
-        if (!formData.pinCode.trim() || formData.pinCode.length !== 6 || isNaN(Number(formData.pinCode))) {
-            setError('Please enter a valid 6-digit PIN Code.');
+        if (!/^\d{6}$/.test(formData.pinCode.trim())) {
+            errors.pinCode = 'Please enter a valid 6-digit PIN Code.';
+        }
+        setFieldErrors(errors);
+        const firstKey = Object.keys(errors)[0];
+        if (firstKey) {
+            const el = document.getElementById(`shipping-field-${firstKey}`);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el?.focus();
             return false;
         }
         return true;
+    };
+
+    const clearFieldError = (field: keyof AddressData) => {
+        if (fieldErrors[field]) {
+            setFieldErrors(prev => ({ ...prev, [field]: undefined }));
+        }
+    };
+
+    const handleApplyPromo = async () => {
+        const code = promoInput.trim().toUpperCase();
+        setPromoError('');
+        setPromoSuccess('');
+        if (!code) {
+            setPromoError('Please enter a redeem code.');
+            return;
+        }
+        if (code !== 'AURA') {
+            setPromoError('Invalid redeem code. Use code AURA for 23% OFF.');
+            return;
+        }
+
+        setCheckingPromo(true);
+        try {
+            let firestoreCount = 0;
+            try {
+                const prodSnap = await getDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'));
+                if (prodSnap.exists()) {
+                    firestoreCount = Number(prodSnap.data()?.auraRedeemCount || 0);
+                }
+            } catch {}
+
+            let localCount = 0;
+            try {
+                localCount = Number(localStorage.getItem('aura_redeem_count') || '0');
+            } catch {}
+
+            const usedCount = Math.max(firestoreCount, localCount);
+            const maxUses = 51;
+
+            if (usedCount >= maxUses) {
+                setAppliedPromo(null);
+                setPromoDiscount(0);
+                setPromoError("You're late! 51 users have already redeemed code AURA.");
+                return;
+            }
+
+            const discount = (price > 0 && price % 1299 === 0)
+                ? (price / 1299) * 300
+                : Math.round(price * 0.23);
+
+            setAppliedPromo('AURA');
+            setPromoDiscount(discount);
+            const remaining = maxUses - usedCount;
+            setPromoSuccess(`Code AURA applied! You saved ₹${discount.toLocaleString('en-IN')} (${remaining} of 51 redemptions left)`);
+        } finally {
+            setCheckingPromo(false);
+        }
+    };
+
+    const handleRemovePromo = () => {
+        setAppliedPromo(null);
+        setPromoDiscount(0);
+        setPromoInput('');
+        setPromoError('');
+        setPromoSuccess('');
     };
 
     const handleNext = () => {
@@ -277,7 +367,12 @@ export default function ShippingModal({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (validateStep1()) {
-            onSubmit(formData);
+            onSubmit({
+                ...formData,
+                promoCode: appliedPromo || undefined,
+                promoDiscount,
+                finalAmount: finalDisplayPrice
+            });
         }
     };
 
@@ -362,12 +457,6 @@ export default function ShippingModal({
                                 </div>
                             )}
 
-                            {error && (
-                                <div className="bg-red-50 text-red-600 p-4 rounded-xl text-xs font-bold border border-red-100 text-center mb-6">
-                                    {error}
-                                </div>
-                            )}
-
                             {/* Step 1: Address Form */}
                             {step === 1 && (
                                 <div className="space-y-6">
@@ -383,56 +472,84 @@ export default function ShippingModal({
 
                                     <div className="space-y-4">
                                         {/* Email */}
-                                        <div className="relative group">
-                                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={18} />
-                                            <input
-                                                type="email"
-                                                value={formData.email}
-                                                onChange={e => setFormData({ ...formData, email: e.target.value })}
-                                                className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                placeholder="Email Address (for order updates)"
-                                                required
-                                            />
+                                        <div>
+                                            <div className="relative group">
+                                                <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.email ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={18} />
+                                                <input
+                                                    id="shipping-field-email"
+                                                    type="email"
+                                                    value={formData.email}
+                                                    onChange={e => {
+                                                        setFormData({ ...formData, email: e.target.value });
+                                                        if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined }));
+                                                    }}
+                                                    className={`w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.email ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                    placeholder="Email Address (for order updates)"
+                                                    required
+                                                />
+                                            </div>
+                                            {fieldErrors.email && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.email}</p>}
                                         </div>
 
                                         {/* Full Name */}
-                                        <div className="relative group">
-                                            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={18} />
-                                            <input
-                                                type="text"
-                                                value={formData.fullName}
-                                                onChange={e => setFormData({ ...formData, fullName: e.target.value })}
-                                                className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                placeholder="Recipient's Full Name"
-                                                required
-                                            />
+                                        <div>
+                                            <div className="relative group">
+                                                <User className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.fullName ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={18} />
+                                                <input
+                                                    id="shipping-field-fullName"
+                                                    type="text"
+                                                    value={formData.fullName}
+                                                    onChange={e => {
+                                                        setFormData({ ...formData, fullName: e.target.value });
+                                                        if (fieldErrors.fullName) setFieldErrors(prev => ({ ...prev, fullName: undefined }));
+                                                    }}
+                                                    className={`w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.fullName ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                    placeholder="Recipient's Full Name"
+                                                    required
+                                                />
+                                            </div>
+                                            {fieldErrors.fullName && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.fullName}</p>}
                                         </div>
 
                                         {/* Phone Number */}
-                                        <div className="relative group">
-                                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={18} />
-                                            <input
-                                                type="tel"
-                                                value={formData.phone}
-                                                maxLength={10}
-                                                onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                                                className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                placeholder="10-digit Mobile Number"
-                                                required
-                                            />
+                                        <div>
+                                            <div className="relative group">
+                                                <Phone className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.phone ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={18} />
+                                                <input
+                                                    id="shipping-field-phone"
+                                                    type="tel"
+                                                    value={formData.phone}
+                                                    maxLength={10}
+                                                    onChange={e => {
+                                                        setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') });
+                                                        if (fieldErrors.phone) setFieldErrors(prev => ({ ...prev, phone: undefined }));
+                                                    }}
+                                                    className={`w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.phone ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                    placeholder="10-digit Mobile Number"
+                                                    required
+                                                />
+                                            </div>
+                                            {fieldErrors.phone && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.phone}</p>}
                                         </div>
 
                                         {/* Address Line 1 */}
-                                        <div className="relative group">
-                                            <Home className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={18} />
-                                            <input
-                                                type="text"
-                                                value={formData.addressLine1}
-                                                onChange={e => setFormData({ ...formData, addressLine1: e.target.value })}
-                                                className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                placeholder="Flat, House no., Building, Apartment"
-                                                required
-                                            />
+                                        <div>
+                                            <div className="relative group">
+                                                <Home className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.addressLine1 ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={18} />
+                                                <input
+                                                    id="shipping-field-addressLine1"
+                                                    type="text"
+                                                    value={formData.addressLine1}
+                                                    onChange={e => {
+                                                        setFormData({ ...formData, addressLine1: e.target.value });
+                                                        if (fieldErrors.addressLine1) setFieldErrors(prev => ({ ...prev, addressLine1: undefined }));
+                                                    }}
+                                                    className={`w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.addressLine1 ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                    placeholder="Flat, House no., Building, Apartment"
+                                                    required
+                                                />
+                                            </div>
+                                            {fieldErrors.addressLine1 && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.addressLine1}</p>}
                                         </div>
 
                                         {/* Address Line 2 */}
@@ -449,42 +566,63 @@ export default function ShippingModal({
 
                                         {/* Grid of City, State, PIN */}
                                         <div className="grid grid-cols-2 gap-4">
-                                            <div className="relative group">
-                                                <Navigation className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={16} />
-                                                <input
-                                                    type="text"
-                                                    value={formData.city}
-                                                    onChange={e => setFormData({ ...formData, city: e.target.value })}
-                                                    className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-11 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                    placeholder="Town/City"
-                                                    required
-                                                />
+                                            <div>
+                                                <div className="relative group">
+                                                    <Navigation className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.city ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={16} />
+                                                    <input
+                                                        id="shipping-field-city"
+                                                        type="text"
+                                                        value={formData.city}
+                                                        onChange={e => {
+                                                            setFormData({ ...formData, city: e.target.value });
+                                                            if (fieldErrors.city) setFieldErrors(prev => ({ ...prev, city: undefined }));
+                                                        }}
+                                                        className={`w-full rounded-xl py-3.5 pl-11 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.city ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                        placeholder="Town/City"
+                                                        required
+                                                    />
+                                                </div>
+                                                {fieldErrors.city && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.city}</p>}
                                             </div>
-                                            <div className="relative group">
-                                                <Navigation className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={16} />
-                                                <input
-                                                    type="text"
-                                                    value={formData.state}
-                                                    onChange={e => setFormData({ ...formData, state: e.target.value })}
-                                                    className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-11 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                    placeholder="State"
-                                                    required
-                                                />
+                                            <div>
+                                                <div className="relative group">
+                                                    <Navigation className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.state ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={16} />
+                                                    <input
+                                                        id="shipping-field-state"
+                                                        type="text"
+                                                        value={formData.state}
+                                                        onChange={e => {
+                                                            setFormData({ ...formData, state: e.target.value });
+                                                            if (fieldErrors.state) setFieldErrors(prev => ({ ...prev, state: undefined }));
+                                                        }}
+                                                        className={`w-full rounded-xl py-3.5 pl-11 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.state ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                        placeholder="State"
+                                                        required
+                                                    />
+                                                </div>
+                                                {fieldErrors.state && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.state}</p>}
                                             </div>
                                         </div>
 
                                         {/* PIN Code */}
-                                        <div className="relative group">
-                                            <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gold/30 group-focus-within:text-gold transition-colors" size={18} />
-                                            <input
-                                                type="text"
-                                                value={formData.pinCode}
-                                                maxLength={6}
-                                                onChange={e => setFormData({ ...formData, pinCode: e.target.value.replace(/\D/g, '') })}
-                                                className="w-full bg-zinc-50 border border-gold/10 rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none focus:border-gold transition-all"
-                                                placeholder="6-digit PIN Code"
-                                                required
-                                            />
+                                        <div>
+                                            <div className="relative group">
+                                                <MapPin className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${fieldErrors.pinCode ? 'text-red-400' : 'text-gold/30 group-focus-within:text-gold'}`} size={18} />
+                                                <input
+                                                    id="shipping-field-pinCode"
+                                                    type="text"
+                                                    value={formData.pinCode}
+                                                    maxLength={6}
+                                                    onChange={e => {
+                                                        setFormData({ ...formData, pinCode: e.target.value.replace(/\D/g, '') });
+                                                        if (fieldErrors.pinCode) setFieldErrors(prev => ({ ...prev, pinCode: undefined }));
+                                                    }}
+                                                    className={`w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-charcoal focus:outline-none transition-all border ${fieldErrors.pinCode ? 'bg-red-50/40 border-red-400 focus:border-red-500' : 'bg-zinc-50 border-gold/10 focus:border-gold'}`}
+                                                    placeholder="6-digit PIN Code"
+                                                    required
+                                                />
+                                            </div>
+                                            {fieldErrors.pinCode && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-600">{fieldErrors.pinCode}</p>}
                                         </div>
                                     </div>
 
@@ -551,10 +689,70 @@ export default function ShippingModal({
                                                 <span className="font-bold text-amber-800">+₹50</span>
                                             </div>
                                         )}
+                                        {promoDiscount > 0 && (
+                                            <div className="pt-2 mt-2 border-t border-gold/10 flex justify-between items-center text-xs">
+                                                <span className="font-semibold text-green-700 flex items-center gap-1">
+                                                    Redeem Code ({appliedPromo}):
+                                                </span>
+                                                <span className="font-bold text-green-700">-₹{promoDiscount.toLocaleString()}</span>
+                                            </div>
+                                        )}
                                         <div className="pt-1 mt-1 border-t border-gold/10 flex justify-between items-center text-xs font-bold">
                                             <span className="text-charcoal/60">Total Payable:</span>
                                             <span className="text-sm font-serif font-black text-gold">₹{finalDisplayPrice.toLocaleString()}</span>
                                         </div>
+                                    </div>
+
+                                    {/* Redeem Code Section */}
+                                    <div className="bg-amber-50/70 border border-gold/25 rounded-2xl p-4 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                            <span className="text-[11px] font-bold text-charcoal flex items-center gap-1.5">
+                                                <Tag size={14} className="text-gold" />
+                                                Have a Redeem Code?
+                                            </span>
+                                            <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+                                                Use code AURA for 23% OFF (First 51 orders!)
+                                            </span>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={promoInput}
+                                                disabled={!!appliedPromo || checkingPromo}
+                                                onChange={e => {
+                                                    setPromoInput(e.target.value.toUpperCase());
+                                                    if (promoError) setPromoError('');
+                                                }}
+                                                placeholder="Enter code (e.g. AURA)"
+                                                className={`flex-1 bg-white border rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-charcoal focus:outline-none transition-all ${
+                                                    promoError ? 'border-red-500 bg-red-50/40' : appliedPromo ? 'border-green-500 bg-green-50/40' : 'border-gold/20 focus:border-gold'
+                                                }`}
+                                            />
+                                            {appliedPromo ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleRemovePromo}
+                                                    className="px-4 py-2.5 bg-red-50 border border-red-200 text-red-600 font-bold text-xs rounded-xl hover:bg-red-100 transition-colors cursor-pointer"
+                                                >
+                                                    Remove
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled={checkingPromo}
+                                                    onClick={handleApplyPromo}
+                                                    className="px-5 py-2.5 bg-charcoal text-white font-bold text-xs rounded-xl hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-60"
+                                                >
+                                                    {checkingPromo ? 'Checking...' : 'Apply'}
+                                                </button>
+                                            )}
+                                        </div>
+                                        {promoError && (
+                                            <p className="text-red-600 text-[11px] font-semibold">{promoError}</p>
+                                        )}
+                                        {promoSuccess && (
+                                            <p className="text-green-700 text-[11px] font-semibold">{promoSuccess}</p>
+                                        )}
                                     </div>
 
                                     {/* Payment Options Header */}
@@ -697,7 +895,7 @@ export default function ShippingModal({
                                                 {/* Total Amount Badge */}
                                                 <div className="w-full bg-gold/10 border border-gold/20 rounded-xl py-2.5 px-4 flex justify-between items-center">
                                                     <span className="text-[10px] font-bold text-charcoal/50 uppercase tracking-widest">Total Amount</span>
-                                                    <span className="text-xl font-serif font-black text-gold">₹{price.toLocaleString()}</span>
+                                                    <span className="text-xl font-serif font-black text-gold">₹{finalDisplayPrice.toLocaleString()}</span>
                                                 </div>
 
                                                 {/* Order ID Box */}

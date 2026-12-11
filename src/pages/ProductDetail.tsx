@@ -168,7 +168,7 @@ export default function ProductDetail() {
     const emailToSave = addressData.email || user?.email || 'guest@aadityaaura.com';
     const baseTotal = activePrice * qty;
     const codFee = addressData.paymentMethod === 'cod' ? (isFrag ? 50 : 0) : 0;
-    const finalTotal = baseTotal + codFee;
+    const finalTotal = addressData.finalAmount ?? (baseTotal + codFee);
     const itemTitle = isFrag
       ? `${product.title} (${selectedVariantObj!.type} • ${fragSize})`
       : product.title;
@@ -195,6 +195,9 @@ export default function ProductDetail() {
           paymentMethod: 'cod',
           shippingAddress: addressData,
           selectedVariant: selectedVariantObj,
+          promoCode: addressData.promoCode || null,
+          promoDiscount: addressData.promoDiscount || 0,
+          originalAmount: baseTotal,
           items: [orderItem],
           totalAmount: finalTotal,
           status: 'Pending (Cash on Delivery)',
@@ -213,7 +216,7 @@ export default function ProductDetail() {
 
     checkoutWithRazorpay({
       amount: finalTotal,
-      description: `Order for ${itemTitle} (x${qty})`,
+      description: `Order for ${itemTitle} (x${qty})${addressData.promoCode ? ` [${addressData.promoCode}]` : ''}`,
       userEmail: emailToSave,
       userName: addressData.fullName,
       userPhone: addressData.phone,
@@ -228,6 +231,9 @@ export default function ProductDetail() {
             paymentMethod: 'online',
             shippingAddress: addressData,
             selectedVariant: selectedVariantObj,
+            promoCode: addressData.promoCode || null,
+            promoDiscount: addressData.promoDiscount || 0,
+            originalAmount: baseTotal,
             items: [orderItem],
             totalAmount: finalTotal,
             status: 'Paid / Processing',
@@ -266,13 +272,13 @@ export default function ProductDetail() {
       <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-8 md:gap-10">
         {/* Gallery */}
         <div>
-          <div className="relative rounded-[14px] overflow-hidden bg-[#f5f5f5] aspect-[4/5] sm:aspect-square max-h-[560px] w-full group">
+          <div className="relative rounded-[14px] overflow-hidden bg-[#f8f6f2] border border-[#e9e4dc] aspect-[4/5] sm:aspect-square max-h-[560px] w-full group">
             {images[activeImage] ? (
-              <div className="absolute inset-0">
+              <div className="absolute inset-0 p-2">
                 <DriveImage
                   src={images[activeImage]}
                   alt={product.title}
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-contain object-center"
                   priority={true}
                 />
               </div>
@@ -302,7 +308,7 @@ export default function ProductDetail() {
                     activeImage === idx ? 'ring-[3px] ring-[#0a0a0a]' : 'opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <DriveImage src={img} alt="" className="w-full h-full object-cover" />
+                  <DriveImage src={img} alt="" className="w-full h-full object-contain bg-[#f8f6f2]" />
                 </button>
               ))}
             </div>
@@ -315,7 +321,7 @@ export default function ProductDetail() {
             {product.title}
           </h1>
 
-          <div className="flex items-center gap-3 my-4">
+          <div className="flex items-center gap-3 my-4 flex-wrap">
             {product.priceOnRequest ? (
               <span className="text-[24px] font-extrabold text-[#0a0a0a]">Discover Price</span>
             ) : (
@@ -331,11 +337,22 @@ export default function ProductDetail() {
                     <span className="bg-[#ff6900] text-white text-[12px] font-extrabold px-2.5 py-1 rounded-[20px]">
                       -{offPct}%
                     </span>
+                    {(product.promoCode === 'AURA' || product.id === 'FzuHzrqhOZOWaMs72hgY') && (
+                      <span className="bg-[#0a0a0a] text-white text-[11px] font-extrabold px-2.5 py-1 rounded-[20px] uppercase tracking-wider">
+                        Grab It
+                      </span>
+                    )}
                   </>
                 )}
               </>
             )}
           </div>
+
+          {(product.promoCode === 'AURA' || product.id === 'FzuHzrqhOZOWaMs72hgY') && (
+            <div className="mb-4 inline-flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900 text-[12px] font-bold px-3.5 py-2 rounded-xl">
+              <span>🔥 Use code <strong className="underline">AURA</strong> at checkout to get 23% extra OFF (₹999 only — First 51 orders!)</span>
+            </div>
+          )}
 
           <div className="text-[#6b6b6b] text-[14px]">{categoryName}</div>
 
