@@ -16,7 +16,7 @@ export interface AddressData {
     state: string;
     pinCode: string;
     paymentMethod?: 'online' | 'razorpay' | 'upi' | 'cod';
-    promoCode?: string;
+    promoCode?: string | null;
     promoDiscount?: number;
     finalAmount?: number;
 }
@@ -383,7 +383,7 @@ export default function ShippingModal({
         if (validateStep1()) {
             onSubmit({
                 ...formData,
-                promoCode: appliedPromo || undefined,
+                promoCode: appliedPromo || null,
                 promoDiscount,
                 finalAmount: finalDisplayPrice
             });
