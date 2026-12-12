@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 
 const TARGET_URL = 'https://www.aadityasaura.com/product/FzuHzrqhOZOWaMs72hgY';
 const TARGET_PATH = '/product/FzuHzrqhOZOWaMs72hgY';
+const AD_IMAGE_SRC = '/collection-img/magical-notes-ad.webp';
 
 let hasShownOnOpen = false;
 
@@ -17,10 +18,13 @@ export default function PromoPopup() {
     if (hasShownOnOpen) return;
     if (pathname === TARGET_PATH || pathname.startsWith('/admin')) return;
 
+    const preload = new Image();
+    preload.src = AD_IMAGE_SRC;
+
     const timer = window.setTimeout(() => {
       hasShownOnOpen = true;
       setIsOpen(true);
-    }, 1200);
+    }, 3000);
 
     return () => window.clearTimeout(timer);
   }, [pathname]);
@@ -96,7 +100,7 @@ export default function PromoPopup() {
               className="block w-full cursor-pointer focus:outline-none"
             >
               <img
-                src="/collection-img/magical-notes-ad.jpg"
+                src={AD_IMAGE_SRC}
                 alt="The Magical Notes - Limited Edition by Aaditya's Aura"
                 loading="eager"
                 decoding="async"
