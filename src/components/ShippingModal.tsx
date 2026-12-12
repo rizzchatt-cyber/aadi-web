@@ -88,12 +88,11 @@ export default function ShippingModal({
     const [promoError, setPromoError] = useState('');
     const [promoSuccess, setPromoSuccess] = useState('');
     const [checkingPromo, setCheckingPromo] = useState(false);
+    const [auraUsedCount, setAuraUsedCount] = useState(0);
 
-    const isFragranceOrder = isFragrance || !!selectedVariant;
     const discountedBase = Math.max(0, price - promoDiscount);
-    const codFee = (formData.paymentMethod === 'cod')
-        ? (codPrice ? Math.max(0, codPrice - price) : (isFragranceOrder ? 50 : 0))
-        : 0;
+    const codFeeAmount = codPrice !== undefined ? Math.max(0, codPrice - price) : 50;
+    const codFee = formData.paymentMethod === 'cod' ? codFeeAmount : 0;
     const finalDisplayPrice = discountedBase + codFee;
 
     const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof AddressData, string>>>({});
@@ -167,6 +166,21 @@ export default function ShippingModal({
             setCopiedUpi(false);
             setCopiedOrder(false);
             setShowAppChooser(false);
+
+            (async () => {
+                let fsCount = 0;
+                try {
+                    const snap = await getDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'));
+                    if (snap.exists()) {
+                        fsCount = Number(snap.data()?.auraRedeemCount || 0);
+                    }
+                } catch {}
+                let lsCount = 0;
+                try {
+                    lsCount = Number(localStorage.getItem('aura_redeem_count') || '0');
+                } catch {}
+                setAuraUsedCount(Math.max(fsCount, lsCount));
+            })();
         }
     }, [isOpen, defaultName, defaultPhone, defaultEmail, codAvailable]);
 
@@ -681,12 +695,12 @@ export default function ShippingModal({
                                         )}
                                         <p className="text-xs font-bold text-charcoal">{formData.fullName} • {formData.phone}</p>
                                         <p className="text-xs text-charcoal/60 truncate">{formData.addressLine1}, {formData.addressLine2 && `${formData.addressLine2}, `}{formData.city}, {formData.state} - {formData.pinCode}</p>
-                                        {formData.paymentMethod === 'cod' && isFragranceOrder && (
+                                        {formData.paymentMethod === 'cod' && codFee > 0 && (
                                             <div className="pt-2 mt-2 border-t border-gold/10 flex justify-between items-center text-xs">
                                                 <span className="font-semibold text-amber-800 flex items-center gap-1">
-                                                    Fragrance COD Fee:
+                                                    COD Handling Fee:
                                                 </span>
-                                                <span className="font-bold text-amber-800">+₹50</span>
+                                                <span className="font-bold text-amber-800">+₹{codFee}</span>
                                             </div>
                                         )}
                                         {promoDiscount > 0 && (
@@ -704,56 +718,70 @@ export default function ShippingModal({
                                     </div>
 
                                     {/* Redeem Code Section */}
-                                    <div className="bg-amber-50/70 border border-gold/25 rounded-2xl p-4 space-y-2.5">
-                                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                                            <span className="text-[11px] font-bold text-charcoal flex items-center gap-1.5">
-                                                <Tag size={14} className="text-gold" />
-                                                Have a Redeem Code?
-                                            </span>
-                                            <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
-                                                Use code AURA for 23% OFF (First 51 orders!)
-                                            </span>
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={promoInput}
-                                                disabled={!!appliedPromo || checkingPromo}
-                                                onChange={e => {
-                                                    setPromoInput(e.target.value.toUpperCase());
-                                                    if (promoError) setPromoError('');
-                                                }}
-                                                placeholder="Enter code (e.g. AURA)"
-                                                className={`flex-1 bg-white border rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-charcoal focus:outline-none transition-all ${
-                                                    promoError ? 'border-red-500 bg-red-50/40' : appliedPromo ? 'border-green-500 bg-green-50/40' : 'border-gold/20 focus:border-gold'
-                                                }`}
-                                            />
-                                            {appliedPromo ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleRemovePromo}
-                                                    className="px-4 py-2.5 bg-red-50 border border-red-200 text-red-600 font-bold text-xs rounded-xl hover:bg-red-100 transition-colors cursor-pointer"
-                                                >
-                                                    Remove
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    disabled={checkingPromo}
-                                                    onClick={handleApplyPromo}
-                                                    className="px-5 py-2.5 bg-charcoal text-white font-bold text-xs rounded-xl hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-60"
-                                                >
-                                                    {checkingPromo ? 'Checking...' : 'Apply'}
-                                                </button>
-                                            )}
-                                        </div>
-                                        {promoError && (
-                                            <p className="text-red-600 text-[11px] font-semibold">{promoError}</p>
-                                        )}
-                                        {promoSuccess && (
-                                            <p className="text-green-700 text-[11px] font-semibold">{promoSuccess}</p>
-                                        )}
-                                    </div>
+                                    {(() => {
+                                        const auraLeft = Math.max(0, 51 - auraUsedCount);
+                                        const isSoldOut = auraLeft === 0;
+                                        return (
+                                            <div className={`border rounded-2xl p-4 space-y-2.5 ${isSoldOut ? 'bg-zinc-100/80 border-zinc-300' : 'bg-amber-50/70 border-gold/25'}`}>
+                                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                    <span className="text-[11px] font-bold text-charcoal flex items-center gap-1.5">
+                                                        <Tag size={14} className={isSoldOut ? 'text-zinc-500' : 'text-gold'} />
+                                                        Have a Redeem Code?
+                                                    </span>
+                                                    <span className={`text-[10px] font-bold border px-2 py-0.5 rounded-full ${isSoldOut ? 'text-zinc-700 bg-zinc-200 border-zinc-300' : 'text-amber-800 bg-amber-100 border-amber-300'}`}>
+                                                        {isSoldOut ? 'All 51/51 claimed — Offer ended' : `Code AURA · 23% OFF · Only ${auraLeft} / 51 left`}
+                                                    </span>
+                                                </div>
+                                                {isSoldOut ? (
+                                                    <p className="text-[11px] font-semibold text-zinc-600">
+                                                        ⏳ All 51 redemptions for code <strong className="text-zinc-800">AURA</strong> have been claimed. Stay tuned for the next drop!
+                                                    </p>
+                                                ) : (
+                                                    <>
+                                                        <div className="flex gap-2">
+                                                            <input
+                                                                type="text"
+                                                                value={promoInput}
+                                                                disabled={!!appliedPromo || checkingPromo}
+                                                                onChange={e => {
+                                                                    setPromoInput(e.target.value.toUpperCase());
+                                                                    if (promoError) setPromoError('');
+                                                                }}
+                                                                placeholder="Enter code (e.g. AURA)"
+                                                                className={`flex-1 bg-white border rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-charcoal focus:outline-none transition-all ${
+                                                                    promoError ? 'border-red-500 bg-red-50/40' : appliedPromo ? 'border-green-500 bg-green-50/40' : 'border-gold/20 focus:border-gold'
+                                                                }`}
+                                                            />
+                                                            {appliedPromo ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={handleRemovePromo}
+                                                                    className="px-4 py-2.5 bg-red-50 border border-red-200 text-red-600 font-bold text-xs rounded-xl hover:bg-red-100 transition-colors cursor-pointer"
+                                                                >
+                                                                    Remove
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={checkingPromo}
+                                                                    onClick={handleApplyPromo}
+                                                                    className="px-5 py-2.5 bg-charcoal text-white font-bold text-xs rounded-xl hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-60"
+                                                                >
+                                                                    {checkingPromo ? 'Checking...' : 'Apply'}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                        {promoError && (
+                                                            <p className="text-red-600 text-[11px] font-semibold">{promoError}</p>
+                                                        )}
+                                                        {promoSuccess && (
+                                                            <p className="text-green-700 text-[11px] font-semibold">{promoSuccess}</p>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
 
                                     {/* Payment Options Header */}
                                     <div>
@@ -797,14 +825,14 @@ export default function ShippingModal({
                                                     <div>
                                                         <div className="flex items-center gap-1.5">
                                                             <p className="font-bold text-charcoal text-xs">Cash on Delivery</p>
-                                                            {codFee > 0 && (
+                                                            {codFeeAmount > 0 && (
                                                                 <span className="text-[8px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-full">
-                                                                    +₹{codFee} COD Fee
+                                                                    +₹{codFeeAmount} COD Fee
                                                                 </span>
                                                             )}
                                                         </div>
                                                         <p className="text-[9px] text-charcoal/40 font-normal">
-                                                            {codFee > 0 ? `Pay cash at doorstep (+₹${codFee} COD fee • Total ₹${finalDisplayPrice.toLocaleString()})` : 'Pay cash at your doorstep'}
+                                                            {codFeeAmount > 0 ? `Pay cash at doorstep (+₹${codFeeAmount} COD fee • Total ₹${(discountedBase + codFeeAmount).toLocaleString()})` : 'Pay cash at your doorstep'}
                                                         </p>
                                                     </div>
                                                 </button>

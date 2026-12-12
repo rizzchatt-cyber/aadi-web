@@ -350,6 +350,22 @@ export default function AdminDashboard() {
         }
     }, [categories, products]);
 
+    // Auto-sync AURA redeem count on Limited Edition product from actual orders
+    useEffect(() => {
+        if (orders.length === 0 || products.length === 0) return;
+        const limitedProd = products.find((p) => p.id === 'FzuHzrqhOZOWaMs72hgY');
+        if (!limitedProd) return;
+        const actualAuraCount = orders.filter(
+            (o) => String(o.promoCode || '').toUpperCase() === 'AURA'
+        ).length;
+        const storedCount = Number(limitedProd.auraRedeemCount || 0);
+        if (actualAuraCount !== storedCount) {
+            updateDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'), {
+                auraRedeemCount: actualAuraCount,
+            }).catch((err) => console.warn('AURA count sync skipped:', err));
+        }
+    }, [orders, products]);
+
     const handleSyncSilverAndGifting = async () => {
         if (isSyncingSilverCats) return;
         setIsSyncingSilverCats(true);
@@ -2304,7 +2320,7 @@ export default function AdminDashboard() {
                             className="bg-white border border-gold/10 rounded-[40px] overflow-hidden shadow-sm"
                         >
                             {/* Orders KPI Header Ribbons */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-6 bg-zinc-50 border-b border-gold/10">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-6 bg-zinc-50 border-b border-gold/10">
                                 <div className="bg-white p-3.5 rounded-2xl border border-gold/10 shadow-xs">
                                     <span className="text-[10px] uppercase font-bold tracking-wider text-charcoal/40 block">Total Orders</span>
                                     <span className="text-xl font-serif font-black text-charcoal mt-0.5 block">{orderCounts.all}</span>
@@ -2326,6 +2342,18 @@ export default function AdminDashboard() {
                                         <Truck size={11} /> In Transit (Shipped)
                                     </span>
                                     <span className="text-xl font-serif font-black text-purple-800 mt-0.5 block">{orderCounts.shipped}</span>
+                                </div>
+                                <div className="bg-white p-3.5 rounded-2xl border border-amber-300/60 shadow-xs bg-amber-50/40">
+                                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-800 block">Code AURA Redeemed</span>
+                                    {(() => {
+                                        const auraOrders = orders.filter((o: any) => String(o.promoCode || '').toUpperCase() === 'AURA').length;
+                                        const auraLeft = Math.max(0, 51 - auraOrders);
+                                        return (
+                                            <span className="text-xl font-serif font-black text-amber-900 mt-0.5 block">
+                                                {auraOrders} / 51 <span className="text-[11px] font-sans font-bold text-amber-700">({auraLeft} left)</span>
+                                            </span>
+                                        );
+                                    })()}
                                 </div>
                                 <div className="bg-white p-3.5 rounded-2xl border border-gold/20 shadow-xs bg-gradient-to-br from-white to-gold/5 col-span-2 sm:col-span-1">
                                     <span className="text-[10px] uppercase font-bold tracking-wider text-gold block">Total Revenue</span>

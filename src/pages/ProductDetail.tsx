@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { db } from '../firebase/config';
-import { doc, getDoc, collection, query, where, limit, getDocs, addDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, limit, getDocs, addDoc, updateDoc, increment } from 'firebase/firestore';
 import DriveImage from '../components/DriveImage';
 import ProductCard from '../components/ProductCard';
 import ShippingModal, { AddressData } from '../components/ShippingModal';
@@ -12,7 +12,44 @@ import { getProductImages } from '../utils/productImageHelper';
 import { LOCAL_EXTRA_PRODUCTS } from '../utils/featuredLocalProducts';
 import { checkoutWithRazorpay } from '../utils/razorpay';
 import { shareProductDirectly } from '../utils/shareUtils';
-import { Share2, Maximize2, X } from 'lucide-react';
+import { Share2, Maximize2, X, Plus, Minus, Check } from 'lucide-react';
+
+const LIMITED_EDITION_FAQS = [
+  {
+    q: 'How do I choose this fragrance?',
+    a: "Read the fragrance profile and notes above. For personal guidance, contact Aaditya's Aura on WhatsApp before ordering.",
+  },
+  {
+    q: 'Is Cash on Delivery available?',
+    a: 'Yes, Cash on Delivery (COD) is available across India, alongside secure online payments via Razorpay (UPI, Cards & NetBanking).',
+  },
+  {
+    q: 'How long does delivery take?',
+    a: 'Orders are dispatched within 24–48 hours and typically arrive in 3–5 business days across India.',
+  },
+  {
+    q: 'What is the return or replacement policy?',
+    a: 'If your bottle arrives damaged or with any transit issue, share an unboxing video on WhatsApp within 48 hours for a free replacement.',
+  },
+];
+
+const LIMITED_EDITION_STORY = [
+  {
+    step: '01 · OPENING',
+    title: 'Sun-Ripened Wild Cherry & Bergamot',
+    desc: 'Crisp, luminous botanicals and wild cherry greet you on the very first spray with bright, regal energy.',
+  },
+  {
+    step: '02 · HEART',
+    title: 'Velvet Crimson Rose & Orchid',
+    desc: 'A lush floral heart of crimson rose petals, blush peony, and exotic orchid unfolds with timeless grace.',
+  },
+  {
+    step: '03 · DRY-DOWN',
+    title: 'Warm Golden Amber & Sandalwood',
+    desc: 'Creamy sandalwood, golden amber, and soft white musk leave a captivating, 12+ hour signature trail.',
+  },
+];
 
 const FRAGRANCE_TYPES = [
   { id: 'attar', label: 'Pure Attar (Alcohol-Free)' },
@@ -42,6 +79,9 @@ export default function ProductDetail() {
   const [isShippingOpen, setIsShippingOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccessId, setOrderSuccessId] = useState<string | null>(null);
+  const [pinCode, setPinCode] = useState('');
+  const [pinStatus, setPinStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -130,6 +170,22 @@ export default function ProductDetail() {
   const offPct = hasSale ? Math.round((1 - activePrice / originalPrice) * 100) : 0;
   const images: string[] = getProductImages(product);
   const isSaved = wishlist.includes(product.id);
+  const isLimitedEdition =
+    product.id === 'FzuHzrqhOZOWaMs72hgY' ||
+    /^limited edition$/i.test(String(product.title || '').trim());
+
+  const handleCheckPin = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = pinCode.replace(/\D/g, '');
+    if (cleaned.length !== 6) {
+      setPinStatus({ ok: false, msg: 'Please enter a valid 6-digit Indian PIN code.' });
+      return;
+    }
+    setPinStatus({
+      ok: true,
+      msg: `Express delivery available to ${cleaned} · Estimated 3–5 business days (COD & Free Shipping eligible).`,
+    });
+  };
 
   const selectedVariantObj = isFrag
     ? {
@@ -167,7 +223,7 @@ export default function ProductDetail() {
     setIsSubmitting(true);
     const emailToSave = addressData.email || user?.email || 'guest@aadityaaura.com';
     const baseTotal = activePrice * qty;
-    const codFee = addressData.paymentMethod === 'cod' ? (isFrag ? 50 : 0) : 0;
+    const codFee = addressData.paymentMethod === 'cod' ? 50 : 0;
     const finalTotal = addressData.finalAmount ?? (baseTotal + codFee);
     const itemTitle = isFrag
       ? `${product.title} (${selectedVariantObj!.type} • ${fragSize})`
@@ -204,6 +260,9 @@ export default function ProductDetail() {
           createdAt: new Date().toISOString(),
         });
         setOrderSuccessId(orderRef.id);
+        if (addressData.promoCode === 'AURA') {
+          updateDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'), { auraRedeemCount: increment(1) }).catch(() => {});
+        }
         showToast('Order placed successfully!');
       } catch (err) {
         console.error('Error placing COD order:', err);
@@ -240,6 +299,9 @@ export default function ProductDetail() {
             createdAt: new Date().toISOString(),
           });
           setOrderSuccessId(orderRef.id);
+          if (addressData.promoCode === 'AURA') {
+            updateDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'), { auraRedeemCount: increment(1) }).catch(() => {});
+          }
           showToast('Payment successful!');
         } catch (err) {
           console.error('Error saving paid order:', err);
@@ -272,13 +334,13 @@ export default function ProductDetail() {
       <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-8 md:gap-10">
         {/* Gallery */}
         <div>
-          <div className="relative rounded-[14px] overflow-hidden bg-[#f8f6f2] border border-[#e9e4dc] aspect-[4/5] sm:aspect-square max-h-[560px] w-full group">
+          <div className="relative rounded-[10px] overflow-hidden bg-[#f8f6f2] aspect-square max-h-[560px] w-full group">
             {images[activeImage] ? (
-              <div className="absolute inset-0 p-2">
+              <div className="absolute inset-0">
                 <DriveImage
                   src={images[activeImage]}
                   alt={product.title}
-                  className="w-full h-full object-contain object-center"
+                  className="w-full h-full object-cover object-center"
                   priority={true}
                 />
               </div>
@@ -304,11 +366,11 @@ export default function ProductDetail() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImage(idx)}
-                  className={`w-[84px] h-[84px] rounded-[12px] overflow-hidden shrink-0 cursor-pointer border-0 p-0 ${
+                  className={`w-[84px] h-[84px] rounded-[10px] overflow-hidden shrink-0 cursor-pointer border-0 p-0 ${
                     activeImage === idx ? 'ring-[3px] ring-[#0a0a0a]' : 'opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <DriveImage src={img} alt="" className="w-full h-full object-contain bg-[#f8f6f2]" />
+                  <DriveImage src={img} alt="" className="w-full h-full object-cover bg-[#f8f6f2]" />
                 </button>
               ))}
             </div>
@@ -348,11 +410,25 @@ export default function ProductDetail() {
             )}
           </div>
 
-          {(product.promoCode === 'AURA' || product.id === 'FzuHzrqhOZOWaMs72hgY') && (
-            <div className="mb-4 inline-flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900 text-[12px] font-bold px-3.5 py-2 rounded-xl">
-              <span>🔥 Use code <strong className="underline">AURA</strong> at checkout to get 23% extra OFF (₹999 only — First 51 orders!)</span>
-            </div>
-          )}
+          {(product.promoCode === 'AURA' || product.id === 'FzuHzrqhOZOWaMs72hgY') && (() => {
+            const used = Number(product.auraRedeemCount || 0);
+            const left = Math.max(0, 51 - used);
+            if (left === 0) {
+              return (
+                <div className="mb-4 inline-flex items-center gap-2 bg-zinc-100 border border-zinc-300 text-zinc-800 text-[12px] font-bold px-3.5 py-2 rounded-xl">
+                  <span>⏳ All 51/51 <strong className="underline">AURA</strong> code redemptions have been claimed — Offer ended!</span>
+                </div>
+              );
+            }
+            return (
+              <div className="mb-4 inline-flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900 text-[12px] font-bold px-3.5 py-2 rounded-xl">
+                <span>
+                  🔥 Use code <strong className="underline">AURA</strong> at checkout for 23% extra OFF —{' '}
+                  <strong>Only {left} of 51 left!</strong> ({used} redeemed)
+                </span>
+              </div>
+            );
+          })()}
 
           <div className="text-[#6b6b6b] text-[14px]">{categoryName}</div>
 
@@ -374,6 +450,43 @@ export default function ProductDetail() {
                   {descExpanded ? 'Show less' : 'Read more'}
                 </button>
               )}
+            </div>
+          )}
+
+          {isLimitedEdition && (
+            <div className="grid grid-cols-2 gap-2.5 mt-5">
+              <div className="bg-[#faf8f4] border border-[#e9e4dc] rounded-[10px] p-3.5">
+                <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[#0a0a0a]">
+                  THE EXPERIENCE
+                </div>
+                <p className="text-[12px] text-[#6b6b6b] mt-1 leading-relaxed">
+                  Opening, heart and dry-down fragrance journey.
+                </p>
+              </div>
+              <div className="bg-[#faf8f4] border border-[#e9e4dc] rounded-[10px] p-3.5">
+                <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[#0a0a0a]">
+                  THE PRESENTATION
+                </div>
+                <p className="text-[12px] text-[#6b6b6b] mt-1 leading-relaxed">
+                  Premium bottle styling made to stand out.
+                </p>
+              </div>
+              <div className="bg-[#faf8f4] border border-[#e9e4dc] rounded-[10px] p-3.5">
+                <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[#0a0a0a]">
+                  DELIVERY
+                </div>
+                <p className="text-[12px] text-[#6b6b6b] mt-1 leading-relaxed">
+                  Pan-India delivery options at checkout.
+                </p>
+              </div>
+              <div className="bg-[#faf8f4] border border-[#e9e4dc] rounded-[10px] p-3.5">
+                <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[#0a0a0a]">
+                  PAYMENT
+                </div>
+                <p className="text-[12px] text-[#6b6b6b] mt-1 leading-relaxed">
+                  Cash on Delivery and online payment options.
+                </p>
+              </div>
             </div>
           )}
 
@@ -488,7 +601,7 @@ export default function ProductDetail() {
             <button
               type="button"
               onClick={() => {
-                shareProductDirectly(product);
+                shareProductDirectly({ ...product, price: activePrice });
                 showToast('Share link ready');
               }}
               className="bg-white border border-[#e6e6e6] hover:border-[#0a0a0a] text-[#0a0a0a] px-5 py-3 rounded-[40px] font-bold text-[13px] cursor-pointer inline-flex items-center gap-2 transition-colors"
@@ -497,11 +610,137 @@ export default function ProductDetail() {
             </button>
           </div>
 
-          <p className="text-[#6b6b6b] text-[13px] mt-4">
-            Free shipping over ₹999 · Hallmarked purity &amp; secure Razorpay / COD checkout
-          </p>
+          {isLimitedEdition ? (
+            <div className="mt-5 space-y-3">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] font-semibold text-[#525252]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0a0a0a]" /> Secure checkout
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0a0a0a]" /> COD available
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#0a0a0a]" /> WhatsApp support
+                </span>
+              </div>
+
+              <form onSubmit={handleCheckPin} className="flex gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinCode}
+                  onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Enter 6-digit PIN code"
+                  className="flex-1 px-3.5 py-2.5 text-[13px] bg-white border border-[#e6e6e6] rounded-[8px] text-[#0a0a0a] outline-none focus:border-[#0a0a0a]"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] bg-[#faf8f4] hover:bg-[#0a0a0a] hover:text-white text-[#0a0a0a] border border-[#d6cfc4] rounded-[8px] cursor-pointer transition-colors shrink-0"
+                >
+                  Check Delivery
+                </button>
+              </form>
+              {pinStatus && (
+                <p
+                  className={`text-[12px] font-medium ${
+                    pinStatus.ok ? 'text-emerald-700' : 'text-red-600'
+                  }`}
+                >
+                  {pinStatus.msg}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-[#6b6b6b] text-[13px] mt-4">
+              Free shipping over ₹999 · Hallmarked purity &amp; secure Razorpay / COD checkout
+            </p>
+          )}
         </div>
       </div>
+
+      {/* Limited Edition Only: Small Story & FAQ Sections */}
+      {isLimitedEdition && (
+        <div className="mt-14 space-y-14 border-t border-[#e9e4dc] pt-12">
+          {/* Story in Three Moments */}
+          <section>
+            <div className="text-center max-w-2xl mx-auto mb-8">
+              <div className="text-[11px] font-extrabold tracking-[0.18em] uppercase text-[#9a7b3e]">
+                Discover The Scent
+              </div>
+              <h2 className="font-serif text-[clamp(26px,4vw,38px)] font-semibold text-[#0a0a0a] mt-2 leading-tight">
+                A story in three moments.
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {LIMITED_EDITION_STORY.map((item) => (
+                <div
+                  key={item.step}
+                  className="bg-[#faf8f4] border border-[#e9e4dc] rounded-[12px] p-6"
+                >
+                  <div className="text-[11px] font-extrabold tracking-[0.14em] uppercase text-[#9a7b3e]">
+                    {item.step}
+                  </div>
+                  <h3 className="text-[17px] font-bold text-[#0a0a0a] mt-2">{item.title}</h3>
+                  <p className="text-[14px] text-[#6b6b6b] leading-relaxed mt-2">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Need to Know — FAQ Accordion */}
+          <section className="max-w-3xl mx-auto">
+            <div className="text-center mb-8">
+              <div className="text-[11px] font-extrabold tracking-[0.18em] uppercase text-[#9a7b3e]">
+                Need To Know
+              </div>
+              <h2 className="font-serif text-[clamp(26px,4vw,38px)] font-semibold text-[#0a0a0a] mt-2 leading-tight">
+                Before you make it yours.
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[#e6e0d6] border-t border-b border-[#e6e0d6]">
+              {LIMITED_EDITION_FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={faq.q} className="py-4">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 text-left bg-transparent border-0 p-0 cursor-pointer"
+                    >
+                      <span className="text-[15px] sm:text-[16px] font-bold text-[#0a0a0a]">
+                        {faq.q}
+                      </span>
+                      <span className="text-[#9a7b3e] shrink-0">
+                        {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="mt-2.5 pr-6 text-[14px] text-[#6b6b6b] leading-relaxed">
+                        <p>{faq.a}</p>
+                        {idx === 0 && (
+                          <a
+                            href={`https://wa.me/918469959656?text=${encodeURIComponent(
+                              `Hi Aaditya's Aura, I'd like guidance on the Limited Edition fragrance.`
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 mt-2.5 text-[12px] font-bold uppercase tracking-[0.08em] text-[#c2410c] hover:underline"
+                          >
+                            Ask on WhatsApp →
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Related */}
       {related.length > 0 && (
@@ -586,7 +825,7 @@ export default function ProductDetail() {
         defaultName={user?.displayName || ''}
         codAvailable={true}
         price={activePrice * qty}
-        codPrice={activePrice * qty + (isFrag ? 50 : 0)}
+        codPrice={activePrice * qty + 50}
         selectedVariant={selectedVariantObj}
         isFragrance={isFrag}
       />

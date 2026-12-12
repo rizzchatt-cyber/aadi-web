@@ -1,8 +1,75 @@
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, useMemo, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { Search, User, ShoppingBag, Menu, X } from 'lucide-react';
+import { db } from '../firebase/config';
+import { collection, getDocs } from 'firebase/firestore';
+import DriveImage from './DriveImage';
+import { getPrimaryProductImage } from '../utils/productImageHelper';
+import { isFragranceProduct, getFragrancePricing } from '../utils/fragranceHelpers';
+import { mergeWithLocalProducts } from '../utils/featuredLocalProducts';
+
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 2) return 3;
+  const dp = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const temp = dp[j];
+      dp[j] =
+        a[i - 1] === b[j - 1]
+          ? prev
+          : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = temp;
+    }
+  }
+  return dp[n];
+}
+
+function scoreProductMatch(prod: any, query: string): number {
+  const q = query.trim().toLowerCase();
+  if (!q) return 0;
+  const title = String(prod.title || '').toLowerCase();
+  const desc = String(prod.description || '').toLowerCase();
+  const meta = `${prod.material || ''} ${prod.hallmarkInfo || ''} ${prod.categoryName || ''}`.toLowerCase();
+
+  let score = 0;
+  if (title === q) score += 200;
+  else if (title.includes(q)) score += 120;
+  if (meta.includes(q)) score += 70;
+  if (desc.includes(q)) score += 45;
+
+  const qTokens = q.split(/\s+/).filter((t) => t.length >= 2);
+  const titleWords = title.split(/[^a-z0-9]+/).filter(Boolean);
+  const allWords = `${title} ${meta} ${desc}`.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+
+  for (const tok of qTokens) {
+    if (titleWords.some((w) => w.startsWith(tok))) {
+      score += 50;
+      continue;
+    }
+    if (allWords.some((w) => w.includes(tok))) {
+      score += 30;
+      continue;
+    }
+    const maxDist = tok.length >= 5 ? 2 : 1;
+    let bestFuzzy = 0;
+    for (const w of allWords) {
+      if (Math.abs(w.length - tok.length) > maxDist) continue;
+      const d = editDistance(tok, w);
+      if (d <= maxDist) {
+        bestFuzzy = Math.max(bestFuzzy, titleWords.includes(w) ? 40 : 25 - d * 5);
+      }
+    }
+    score += bestFuzzy;
+  }
+  return score;
+}
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -11,6 +78,44 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [allProducts, setAllProducts] = useState<any[]>(() => {
+    try {
+      const cached =
+        localStorage.getItem('aura_collections_prods_v1') ||
+        localStorage.getItem('aura_home_prods_v1');
+      return mergeWithLocalProducts(cached ? JSON.parse(cached) : []);
+    } catch {
+      return mergeWithLocalProducts([]);
+    }
+  });
+  const [loadedAllProds, setLoadedAllProds] = useState(false);
+
+  useEffect(() => {
+    if (!searchOpen || loadedAllProds) return;
+    let active = true;
+    getDocs(collection(db, 'products'))
+      .then((snap) => {
+        if (!active) return;
+        const list = mergeWithLocalProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setAllProducts(list);
+        setLoadedAllProds(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [searchOpen, loadedAllProds]);
+
+  const searchSuggestions = useMemo(() => {
+    const q = searchTerm.trim();
+    if (q.length < 2) return [];
+    return allProducts
+      .map((prod) => ({ prod, score: scoreProductMatch(prod, q) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((x) => x.prod);
+  }, [allProducts, searchTerm]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -46,7 +151,7 @@ export default function Navbar() {
           className="flex items-center gap-2.5 font-extrabold text-[17px] sm:text-[20px] tracking-[0.14em] text-[#0a0a0a] whitespace-nowrap"
         >
           <img
-            src="/logo.png"
+            src="/logo-gold.png"
             alt="Aaditya's Aura"
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-contain shrink-0"
           />
@@ -168,6 +273,83 @@ export default function Navbar() {
               <X className="w-5 h-5" />
             </button>
           </form>
+
+          {searchTerm.trim().length >= 2 && (
+            <div className="max-w-[720px] mx-auto mt-2.5 bg-white border border-[#e6e6e6] rounded-[14px] shadow-lg overflow-hidden">
+              {searchSuggestions.length > 0 ? (
+                <>
+                  <div className="px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6b6b6b] border-b border-[#f0ece6]">
+                    Top Suggestions
+                  </div>
+                  <div className="divide-y divide-[#f0ece6]">
+                    {searchSuggestions.map((prod) => {
+                      const img = getPrimaryProductImage(prod);
+                      const isFrag = isFragranceProduct(prod);
+                      const fragPrice = isFrag ? getFragrancePricing(prod) : null;
+                      const price = Number(fragPrice?.overallMinPrice ?? prod.price ?? 0);
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            setMobileOpen(false);
+                            navigate(`/product/${prod.id}`);
+                          }}
+                          className="w-full flex items-center gap-3.5 px-4 py-2.5 hover:bg-[#faf8f4] text-left bg-transparent border-0 cursor-pointer transition-colors"
+                        >
+                          <div className="w-12 h-12 rounded-[8px] overflow-hidden bg-[#f8f6f2] shrink-0">
+                            {img ? (
+                              <DriveImage
+                                src={img}
+                                alt={prod.title || 'Product'}
+                                className="w-full h-full object-cover object-center"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#6b6b6b]">
+                                AA
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[14px] font-bold text-[#0a0a0a] truncate">
+                              {prod.title}
+                            </div>
+                            <div className="text-[12px] text-[#6b6b6b] truncate">
+                              {prod.material || prod.hallmarkInfo || prod.categoryName || 'Signature Collection'}
+                            </div>
+                          </div>
+                          <div className="text-[13px] font-extrabold text-[#0a0a0a] shrink-0">
+                            {prod.priceOnRequest
+                              ? 'Discover Price'
+                              : price > 0
+                              ? `₹${price.toLocaleString('en-IN')}`
+                              : ''}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = searchTerm.trim();
+                      setSearchOpen(false);
+                      setMobileOpen(false);
+                      navigate(`/collections?q=${encodeURIComponent(q)}`);
+                    }}
+                    className="w-full px-4 py-2.5 text-center text-[12px] font-bold uppercase tracking-[0.08em] text-[#ff6900] hover:bg-[#faf8f4] bg-[#fcfbf9] border-t border-[#f0ece6] border-x-0 border-b-0 cursor-pointer"
+                  >
+                    View all results for &ldquo;{searchTerm.trim()}&rdquo; →
+                  </button>
+                </>
+              ) : (
+                <div className="px-4 py-3.5 text-[13px] text-[#6b6b6b] text-center">
+                  No matching products found. Try searching perfume, ring, payal, or limited edition.
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

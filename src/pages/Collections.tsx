@@ -593,10 +593,10 @@ export default function Collections() {
 
       {/* Product Grid — Close & Big */}
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-5">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="animate-pulse">
-              <div className="bg-[#f5f5f5] aspect-[4/5]" />
+              <div className="bg-[#f5f5f5] aspect-[4/5] rounded-[6px]" />
               <div className="px-3">
                 <div className="h-4 bg-[#f5f5f5] mt-3 w-3/4 rounded" />
                 <div className="h-3 bg-[#f5f5f5] mt-2 w-1/2 rounded" />
@@ -621,7 +621,7 @@ export default function Collections() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-5">
             {filteredProducts.slice(0, visibleCount).map((prod) => (
               <ProductCard
                 key={prod.id}

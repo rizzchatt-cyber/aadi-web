@@ -404,11 +404,11 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2px] gap-y-5">
           {loadingProds && products.length === 0
             ? [...Array(4)].map((_, i) => (
                 <div key={i} className="bg-white">
-                  <div className="aspect-[4/5] animate-shimmer" />
+                  <div className="aspect-[4/5] rounded-[6px] animate-shimmer" />
                   <div className="px-3 pt-2.5 pb-2 space-y-2">
                     <div className="h-4 w-3/4 animate-shimmer rounded" />
                     <div className="h-3 w-1/2 animate-shimmer rounded" />

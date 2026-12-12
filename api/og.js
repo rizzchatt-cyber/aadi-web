@@ -157,6 +157,7 @@ export default async function handler(req, res) {
     // We provide our same-origin edge endpoint and direct Google thumbnail with extension
     let primaryImageUrl = DEFAULT_LOGO;
     let directCdnImageUrl = DEFAULT_LOGO;
+    let imageMimeType = 'image/png';
 
     if (fileId) {
       primaryImageUrl = `${origin}/api/img?id=${fileId}&ext=.png`;
@@ -164,14 +165,32 @@ export default async function handler(req, res) {
     } else if (primaryImageRaw && primaryImageRaw.startsWith('http')) {
       primaryImageUrl = primaryImageRaw;
       directCdnImageUrl = primaryImageRaw;
+    } else if (primaryImageRaw && primaryImageRaw.startsWith('/')) {
+      primaryImageUrl = `${origin}${primaryImageRaw}`;
+      directCdnImageUrl = primaryImageUrl;
+      if (primaryImageRaw.endsWith('.webp')) imageMimeType = 'image/webp';
+      else if (primaryImageRaw.endsWith('.jpg') || primaryImageRaw.endsWith('.jpeg')) imageMimeType = 'image/jpeg';
     }
 
-    // Pricing
+    // Pricing (including fragranceOptions min price when product.price is 0)
     let priceText = '';
     if (product.priceOnRequest) {
       priceText = 'Price on Request';
-    } else if (product.price) {
+    } else if (product.price && Number(product.price) > 0) {
       priceText = `₹${Number(product.price).toLocaleString('en-IN')}`;
+    } else if (product.fragranceOptions?.enabled) {
+      const prices = [];
+      for (const group of [product.fragranceOptions.attar, product.fragranceOptions.perfume]) {
+        if (!group || !group.enabled) continue;
+        for (const [k, v] of Object.entries(group)) {
+          if (k !== 'enabled' && v && typeof v === 'object' && v.enabled !== false && Number(v.price) > 0) {
+            prices.push(Number(v.price));
+          }
+        }
+      }
+      if (prices.length > 0) {
+        priceText = `From ₹${Math.min(...prices).toLocaleString('en-IN')}`;
+      }
     }
 
     // Meta title & description
@@ -209,7 +228,7 @@ export default async function handler(req, res) {
   <!-- Primary Image (< 300KB for WhatsApp link preview thumbnail) -->
   <meta property="og:image" content="${escapeHtml(primaryImageUrl)}">
   <meta property="og:image:secure_url" content="${escapeHtml(primaryImageUrl)}">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="${imageMimeType}">
   <meta property="og:image:width" content="300">
   <meta property="og:image:height" content="300">
   <meta property="og:image:alt" content="${escapeHtml(rawTitle)}">
@@ -217,7 +236,7 @@ export default async function handler(req, res) {
   <!-- Fallback Direct CDN Image (< 300KB) -->
   <meta property="og:image" content="${escapeHtml(directCdnImageUrl)}">
   <meta property="og:image:secure_url" content="${escapeHtml(directCdnImageUrl)}">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="${imageMimeType}">
   <meta property="og:image:width" content="300">
   <meta property="og:image:height" content="300">
 

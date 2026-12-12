@@ -6,7 +6,7 @@ import DriveImage from './DriveImage';
 import type { AddressData } from './ShippingModal';
 import { checkoutWithRazorpay } from '../utils/razorpay';
 import { db } from '../firebase/config';
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, doc, updateDoc, increment } from 'firebase/firestore';
 
 const ShippingModal = lazy(() => import('./ShippingModal'));
 
@@ -67,6 +67,9 @@ export default function CartDrawer() {
           createdAt: new Date().toISOString(),
         });
         setOrderSuccessId(orderRef.id);
+        if (addressData.promoCode === 'AURA') {
+          updateDoc(doc(db, 'products', 'FzuHzrqhOZOWaMs72hgY'), { auraRedeemCount: increment(1) }).catch(() => {});
+        }
         await clearCart();
         showToast('Order placed successfully!');
       } catch (err) {
