@@ -7,6 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import CartDrawer from './components/CartDrawer';
+import PromoPopup from './components/PromoPopup';
 
 const Home = lazy(() => import('./pages/Home'));
 const Collections = lazy(() => import('./pages/Collections'));
@@ -99,6 +100,8 @@ function AppContent() {
             <WhatsAppBottomPopup />
           </Suspense>
         )}
+
+        {!isAdmin && <PromoPopup />}
       </div>
     </div>
   );
