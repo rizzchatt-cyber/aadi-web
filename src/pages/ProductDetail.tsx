@@ -430,7 +430,14 @@ export default function ProductDetail() {
             );
           })()}
 
-          <div className="text-[#6b6b6b] text-[14px]">{categoryName}</div>
+          <div className="flex items-center gap-2.5 flex-wrap text-[#6b6b6b] text-[14px]">
+            <span>{categoryName}</span>
+            {(isLimitedEdition || String(product.gender || '').toLowerCase() === 'unisex') && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] bg-[#faf8f4] border border-[#e2d8c8] text-[#0a0a0a]">
+                Unisex · For Him &amp; Her
+              </span>
+            )}
+          </div>
 
           {product.description && (
             <div className="mt-4 max-w-[480px]">
