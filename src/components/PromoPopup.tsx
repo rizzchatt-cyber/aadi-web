@@ -1,55 +1,60 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, MouseEvent } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
-import ProgressiveImage from './ProgressiveImage';
 
-const SESSION_KEY = 'aura_bf_promo_seen_v1';
+const TARGET_URL = 'https://www.aadityasaura.com/product/FzuHzrqhOZOWaMs72hgY';
+const TARGET_PATH = '/product/FzuHzrqhOZOWaMs72hgY';
+
+let hasShownOnOpen = false;
 
 export default function PromoPopup() {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    if (sessionStorage.getItem(SESSION_KEY)) return;
+    if (hasShownOnOpen) return;
+    if (pathname === TARGET_PATH || pathname.startsWith('/admin')) return;
 
-    let shown = false;
-    const show = () => {
-      if (shown) return;
-      shown = true;
-      sessionStorage.setItem(SESSION_KEY, '1');
+    const timer = window.setTimeout(() => {
+      hasShownOnOpen = true;
       setIsOpen(true);
-    };
+    }, 1200);
 
-    const timer = window.setTimeout(show, 3000);
-
-    const onScroll = () => {
-      if (window.scrollY > 140) {
-        window.clearTimeout(timer);
-        show();
-      }
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
   useEffect(() => {
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsOpen(false);
     };
-    if (isOpen) document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen]);
 
   const handleClose = () => setIsOpen(false);
 
-  const handleShopNow = () => {
+  const handleAdClick = (e: MouseEvent<HTMLAnchorElement>) => {
     setIsOpen(false);
-    navigate('/collections');
+
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+
+    const host = window.location.hostname;
+    if (
+      host === 'www.aadityasaura.com' ||
+      host === 'aadityasaura.com' ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.')
+    ) {
+      e.preventDefault();
+      navigate(TARGET_PATH);
+    }
   };
 
   return (
@@ -61,61 +66,45 @@ export default function PromoPopup() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={handleClose}
-          className="fixed inset-0 z-[250] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[250] bg-black/35 backdrop-blur-md backdrop-saturate-150 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Black Friday Sale"
+          aria-label="The Magical Notes Limited Edition Offer"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            initial={{ opacity: 0, scale: 0.92, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 0.94, y: 10 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[390px] bg-[#0a0a0a] rounded-[20px] overflow-hidden shadow-2xl border border-white/15"
+            className="relative w-full max-w-[390px] rounded-[24px] overflow-hidden bg-[#140b12]/90 border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
           >
-            {/* Cut / Close Button */}
+            {/* iOS-style Cut / Close Button */}
             <button
               type="button"
               onClick={handleClose}
-              aria-label="Close offer popup"
-              className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/75 hover:bg-[#ff6900] text-white border border-white/25 flex items-center justify-center cursor-pointer transition-colors"
+              aria-label="Close promotion"
+              className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/25 shadow-lg flex items-center justify-center cursor-pointer transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* Fast Progressive WebP Image */}
-            <div
-              onClick={handleShopNow}
-              className="relative aspect-[4/5] w-full bg-[#0a0a0a] cursor-pointer"
+            <a
+              href={TARGET_URL}
+              onClick={handleAdClick}
+              aria-label="Shop The Magical Notes Limited Edition by Aaditya's Aura"
+              className="block w-full cursor-pointer focus:outline-none"
             >
-              <ProgressiveImage
-                src="/collection-img/black-friday.webp"
-                lqipSrc="/collection-img/black-friday-lqip.webp"
-                alt="Aaditya's Aura Black Friday Sale"
-                className="w-full h-full object-cover object-center"
-                priority={true}
+              <img
+                src="/collection-img/magical-notes-ad.jpg"
+                alt="The Magical Notes - Limited Edition by Aaditya's Aura"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                draggable={false}
+                className="block w-full h-auto max-h-[84dvh] object-contain select-none"
               />
-            </div>
-
-            {/* Bottom CTA Bar in Our Theme */}
-            <div className="bg-[#0a0a0a] px-4 py-3.5 flex items-center justify-between gap-3 border-t border-white/10">
-              <div className="text-white">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-white/60 font-semibold">
-                  Limited Time
-                </p>
-                <p className="text-[14px] font-bold tracking-wide">
-                  Black Friday Exclusive
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleShopNow}
-                className="bg-[#ff6900] hover:opacity-90 text-white border-0 px-6 py-2.5 rounded-full font-bold text-[12px] uppercase tracking-[0.1em] cursor-pointer transition-opacity shrink-0"
-              >
-                Shop Now
-              </button>
-            </div>
+            </a>
           </motion.div>
         </motion.div>
       )}
