@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 
 const TARGET_URL = 'https://www.aadityasaura.com/product/FzuHzrqhOZOWaMs72hgY';
 const TARGET_PATH = '/product/FzuHzrqhOZOWaMs72hgY';
-const AD_IMAGE_SRC = '/collection-img/magical-notes-ad.webp';
+const AD_IMAGE_SRC = '/collection-img/magical-notes-ad-v3.webp';
 
 let hasShownOnOpen = false;
 
