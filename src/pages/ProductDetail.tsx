@@ -82,6 +82,7 @@ export default function ProductDetail() {
   const [pinCode, setPinCode] = useState('');
   const [pinStatus, setPinStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [restockNotice, setRestockNotice] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -89,6 +90,7 @@ export default function ProductDetail() {
       setLoading(true);
       setActiveImage(0);
       setQty(1);
+      setRestockNotice(false);
       try {
         const snap = await getDoc(doc(db, 'products', id));
         const localMatch = LOCAL_EXTRA_PRODUCTS.find((p) => p.id === id);
@@ -173,6 +175,7 @@ export default function ProductDetail() {
   const isLimitedEdition =
     product.id === 'FzuHzrqhOZOWaMs72hgY' ||
     /^limited edition$/i.test(String(product.title || '').trim());
+  const isRestockingSoon = product.id === 'FzuHzrqhOZOWaMs72hgY';
 
   const handleCheckPin = (e: FormEvent) => {
     e.preventDefault();
@@ -196,6 +199,11 @@ export default function ProductDetail() {
     : null;
 
   const handleAddToCart = async () => {
+    if (isRestockingSoon) {
+      setRestockNotice(true);
+      showToast('Restocking Soon');
+      return;
+    }
     const itemTitle = isFrag
       ? `${product.title} (${selectedVariantObj!.type} • ${fragSize})`
       : product.title;
@@ -215,6 +223,11 @@ export default function ProductDetail() {
   };
 
   const handleBuyNow = () => {
+    if (isRestockingSoon) {
+      setRestockNotice(true);
+      showToast('Restocking Soon');
+      return;
+    }
     setOrderSuccessId(null);
     setIsShippingOpen(true);
   };
@@ -592,6 +605,15 @@ export default function ProductDetail() {
               </a>
             )}
           </div>
+
+          {restockNotice && isRestockingSoon && (
+            <div
+              role="status"
+              className="mb-5 rounded-xl border border-[#f5d08a] bg-[#fffbeb] px-4 py-3 text-[13px] font-bold text-[#92400e]"
+            >
+              Restocking Soon — This Limited Edition fragrance is currently being restocked.
+            </div>
+          )}
 
           <div className="flex gap-3 flex-wrap">
             <button
