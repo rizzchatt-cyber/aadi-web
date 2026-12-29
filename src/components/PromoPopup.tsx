@@ -3,9 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 
-const TARGET_URL = 'https://www.aadityasaura.com/product/FzuHzrqhOZOWaMs72hgY';
-const TARGET_PATH = '/product/FzuHzrqhOZOWaMs72hgY';
-const AD_IMAGE_SRC = '/collection-img/magical-notes-ad-v3.webp';
+const TARGET_URL = '/collections';
+const TARGET_PATH = '/collections';
+const AD_IMAGE_SRC = '/collection-img/new-year-sale-ad.png';
 
 let hasShownOnOpen = false;
 
@@ -73,7 +73,7 @@ export default function PromoPopup() {
           className="fixed inset-0 z-[250] bg-black/35 backdrop-blur-md backdrop-saturate-150 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="The Magical Notes Limited Edition Offer"
+          aria-label="Aaditya's Aura New Year Sale"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 14 }}
@@ -96,18 +96,26 @@ export default function PromoPopup() {
             <a
               href={TARGET_URL}
               onClick={handleAdClick}
-              aria-label="Shop The Magical Notes Limited Edition by Aaditya's Aura"
+              aria-label="Shop the Aaditya's Aura New Year Sale"
               className="block w-full cursor-pointer focus:outline-none"
             >
               <img
                 src={AD_IMAGE_SRC}
-                alt="The Magical Notes - Limited Edition by Aaditya's Aura"
+                alt="Aaditya's Aura Happy New Year - New Year Sale"
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
                 draggable={false}
-                className="block w-full h-auto max-h-[84dvh] object-contain select-none"
+                className="block w-full h-auto max-h-[calc(84dvh-72px)] object-contain select-none"
               />
+              <div className="bg-[#0a0a0a] px-4 py-3 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#e7c77a]">
+                  New Year Sale
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-white">
+                  Free shipping on orders over ₹999 · Shop the collection
+                </p>
+              </div>
             </a>
           </motion.div>
         </motion.div>
