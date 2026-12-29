@@ -7,6 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import CartDrawer from './components/CartDrawer';
+import PromoPopup from './components/PromoPopup';
 
 const Home = lazy(() => import('./pages/Home'));
 const Collections = lazy(() => import('./pages/Collections'));
@@ -88,6 +89,7 @@ function AppContent() {
         </main>
 
         {!isAdmin && <Footer />}
+        {!isAdmin && <PromoPopup />}
         {isHome && (
           <Suspense fallback={null}>
             <SocialBubbles />
