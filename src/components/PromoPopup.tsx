@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 
 const TARGET_URL = '/collections';
 const TARGET_PATH = '/collections';
-const AD_IMAGE_SRC = '/collection-img/new-year-sale-ad.png';
+const AD_IMAGE_SRC = '/collection-img/new-year-sale-ad.webp';
 
 let hasShownOnOpen = false;
 
